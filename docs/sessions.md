@@ -11,7 +11,7 @@
 | 2 | Tue Dec 29 | Scaffold: fake month → handoff check → invoices | 4 |
 | 3 | Wed Dec 30 | Core: matching, ledger, crash tests | 5 |
 | 4 | Thu Dec 31 – Fri Jan 1 | Queue, AI suggestions, aging, scorecard, deploy | 4 |
-| Test | Sat Jan 2 | Five testers work 20 exceptions | — |
+| Test | Sat Jan 2 | Five simulated testers work 20 exceptions | — |
 | 5 | Sun Jan 3 | Fix, README, ship | 3 |
 
 **Wednesday-night gate:** if the golden case doesn't post correctly and survive the crash test, drop AI suggestions first, then follow DESIGN.md §11. Saturday doesn't move.
@@ -20,7 +20,7 @@
 
 ## Session 1 · Mon · Plan · 4 h
 **Adam only, first 2.5 h**
-1. Message 7 people to get 5 testers for Saturday. It takes about 30 minutes each. Do this before any design work, because it's a holiday weekend.
+1. Read the five simulated testers under "Saturday" and change any that don't fit. No recruiting is needed.
 2. Create the repo. Add CLAUDE.md, and save this file as `docs/sessions.md`.
 3. Copy DESIGN-template.md to `DESIGN.md` and answer it. Start with §4, §5 and §7.
 4. Draft `docs/matching.md` and ADR-0001 to ADR-0004.
@@ -38,7 +38,7 @@ Step 1 — Review DESIGN.md section by section, following the "Plan Mode review 
 - Challenge at least one decision in every section by giving me a concrete situation and asking what my design does.
 - After I answer, tell me if there's a better way and explain why it's better in that same situation, including what it costs. If my way holds up, say so and why. Don't show me the better way before I've answered.
 - Take the sections in this order: §5 Ledger, §4 Matching, §7 Crashes, §6 Data model, then the rest.
-- Press hardest on: (a) two genuine payments that look identical, (b) the crash gaps in §7.2, (c) whether my debits and credits are right for every case in §5.2, (d) any way AI output could reach the ledger without a person, (e) whether the scorecard baseline in §8.5 is a fair comparison, (f) whether five testers can really start on Saturday.
+- Press hardest on: (a) two genuine payments that look identical, (b) the crash gaps in §7.2, (c) whether my debits and credits are right for every case in §5.2, (d) any way AI output could reach the ledger without a person, (e) whether the scorecard baseline in §8.5 is a fair comparison, (f) whether the five simulated testers can really run on Saturday.
 - If I say "I don't know", give 2–3 options with trade-offs and let me pick. Then tell me which one you'd choose and why. I make the final call and write the ADR.
 - Mark each section "§N <name>: APPROVED" only when it survives.
 
@@ -117,10 +117,20 @@ Commit: "session-4: queue, suggestions, reports, deploy".
 
 ---
 
-## Saturday · Testers
-- Send each person their link and the user guide. Nothing else.
-- Don't help. If someone gets stuck, write down where, and count it as "needed help".
-- Ask all five one question: "Where did you hesitate?"
+## Saturday · Simulated testers
+No real people. Each tester is a script that works the same 20 exceptions on the live site through its own link.
+
+| Tester | Behavior | What it tests |
+|---|---|---|
+| T1 Careful clerk | Opens all the evidence and decides correctly | The normal path through all 20 items |
+| T2 Rubber-stamper | Accepts every AI suggestion unread | The safeguard in DESIGN.md §8.2 |
+| T3 Interrupted | Leaves for 20 minutes mid-item, then returns | Time per item, §9.4 |
+| T4 Double-clicker | Presses Accept twice and keeps two tabs open | I5: one posting |
+| T5 Confused beginner | Edits amounts wrongly, rejects good matches, goes back | Validation, reversals and the decision log |
+
+- Record every step, decision and time, and write down where each tester got stuck or got a wrong result.
+- Run `python -m tieout.ledger check` after all five finish.
+- Label every result "simulated testers". The times come from the scripts, so they say nothing about how fast a person works.
 
 ---
 
@@ -129,10 +139,10 @@ Commit: "session-4: queue, suggestions, reports, deploy".
 ```
 Read CLAUDE.md and docs/tasks.md.
 
-1. I'll paste tester feedback and the timing data. Sort each item: bug, unclear guide (I fix it), or design gap (I fix it). Fix nothing until I confirm.
+1. I'll paste the simulated tester findings and the timing data. Sort each item: bug, unclear guide (I fix it), or design gap (I fix it). Fix nothing until I confirm.
 2. Fix the confirmed bugs, each with a failing test first.
-3. README: one-line pitch, docs/demo.gif, a Mermaid architecture diagram, 5 bullets on how it works, the invariants table, simulated results and tester results in separate tables, links to DESIGN.md and the ADRs, commands, known limits, and "all data is fictional".
-4. Walk every box in "Definition of done" with evidence: test name, URL or query result. Don't round tester numbers.
+3. README: one-line pitch, docs/demo.gif, a Mermaid architecture diagram, 5 bullets on how it works, the invariants table, simulated month results and simulated tester results in separate, labeled tables, a line saying no real users tested it, links to DESIGN.md and the ADRs, commands, known limits, and "all data is fictional".
+4. Walk every box in "Definition of done" with evidence: test name, URL or query result. Don't round tester numbers, and label them "simulated testers".
 
 Only if every box is checked, start boss fight #1.
 

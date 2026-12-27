@@ -16,7 +16,7 @@ The core of the product is **proof**. The generator knows the right answers, so 
 
 **Portfolio line:** "I built a trip-to-cash system where AI suggests and people approve, then measured the drop in exceptions and rework against a baseline."
 
-**Level:** L5 (real users). **Testers start:** Saturday, January 2, 2027. **Shipped:** Sunday, January 3, 2027.
+**Testers:** five simulated testers (T1–T5), no real users, so this project doesn't claim L5. **Tester run:** Saturday, January 2, 2027. **Shipped:** Sunday, January 3, 2027.
 
 ---
 
@@ -145,7 +145,7 @@ CI runs ruff, pytest (with a Postgres service), `ledger check` and `eval`. CI ma
 - **AI cost and safety.** The public site never calls the AI; it reads cached suggestions. The key lives in local env vars only. Stop at 300 calls a run.
 - **AI output is untrusted.** Validate the schema, check that every invoice ID exists and belongs to that customer, and check that the amounts add up. Otherwise discard it and send the item to a person with no suggestion.
 - **Excel export.** Write customer-supplied text as text, so a value starting with `=` can't run as a formula.
-- **Honest numbers.** Label scorecard results "simulated month". Only the testers' time and error rate are real-world results.
+- **Honest numbers.** Label scorecard results "simulated month" and tester results "simulated testers", everywhere they appear, including the README and any post. Tester time and error rate come from scripts, so never present them as human performance, usability or adoption.
 - **Secrets** live in env vars. `.env` is gitignored; `.env.example` is committed.
 
 ---
@@ -212,12 +212,12 @@ CI runs ruff, pytest (with a Postgres service), `ledger check` and `eval`. CI ma
 - [ ] Excel export opens cleanly and its total equals the ledger
 - [ ] README: demo GIF, architecture diagram, links to DESIGN.md and ADRs, commands, "all data is fictional"
 
-**Users (the L5 gate)**
-- [ ] 5 people who aren't Adam each work the same 20 exceptions, using only `docs/user-guide.md`
-- [ ] Median time per item and error rate reported exactly
-- [ ] Number who finished without help reported as adoption
-- [ ] At least 3 pieces of feedback in the retro
-- [ ] LinkedIn post drafted with the real numbers
+**Simulated testers**
+- [ ] Simulated testers T1–T5 (defined in `docs/sessions.md`) each work the same 20 exceptions on the live site
+- [ ] Median time per item and error rate reported exactly, labeled "simulated testers"
+- [ ] No adoption or usability claim anywhere; the README says no real users tested it
+- [ ] At least 3 findings from the tester runs in the retro
+- [ ] LinkedIn post drafted with the exact numbers, labeled as simulated
 
 ## Boss fight, in this order (only after every box is checked)
 1. Per-trip billing as a second contract type
