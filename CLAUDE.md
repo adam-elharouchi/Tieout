@@ -120,8 +120,9 @@ tieout/
 ## Commands
 ```bash
 docker compose up -d db
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+uv venv --python 3.13 .venv && source .venv/bin/activate
+cp -n .env.example .env
+uv pip install -e ".[dev]"
 python -m tieout.db.migrate
 python -m tieout.generator --seed 7 --month 2026-10     # writes trips, bank file, answer key
 python -m tieout.run --seed 7                           # handoff → billing → matching → posting

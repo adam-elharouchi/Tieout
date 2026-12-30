@@ -1,0 +1,4 @@
+trip_id,route_id,bus_id,service_date,status,reason,corrected_by,corrected_on
+T00007,,,,missed,The bus did not run,ops-1,2026-11-12
+T00017,,,,missed,The bus did not run,ops-1,2026-11-12
+T00027,,,,missed,The bus did not run,ops-1,2026-11-12

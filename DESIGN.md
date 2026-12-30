@@ -36,7 +36,7 @@ Decisions are Adam's, made in the review chat and copied in by Claude Code.
 |---|---|
 | Operating companies | 3, as a label on each customer. There is one ledger |
 | Customers | 35 |
-| Invoices | About 100, about 3 for each customer. Each covers one group of routes for the month, such as one school |
+| Invoices | About 110 regular ones, about 3 for each customer. Each covers one school's routes for the month, and every route names its school. About 30 small extra ones bill the fixed trips |
 | Trips | About 8,800 |
 | Payments | 100 |
 
@@ -60,6 +60,8 @@ Decisions are Adam's, made in the review chat and copied in by Claude Code.
 | Log corrected after the invoice went out | 6 invoices: 3 reissued, 3 credited, including the golden case | The correction item (§3.3) |
 
 25 of the 100 payments need a person, so the best possible automatic rate is 75% against the 70% target. The testers work 20 of those 25.
+
+**Held trips all get settled.** After the payments are in, Operations fixes every held trip and rejects the duplicate copies. The fixed trips go on one extra invoice per customer, which is still unpaid at month end.
 
 **3. Answer key.** Kept in the same database in its own schema. Only eval's database user can read it. The app's database user, which matching and the AI step run as, has no access, and a test proves it's refused.
 
@@ -202,6 +204,7 @@ CREATE TABLE routes (
   copy_id           bigint NOT NULL,
   id                text   NOT NULL,
   customer_id       text   NOT NULL,
+  school            text   NOT NULL,          -- billing makes one invoice per customer and school
   daily_rate_cents  bigint NOT NULL CHECK (daily_rate_cents > 0),
   PRIMARY KEY (copy_id, id),
   FOREIGN KEY (copy_id, customer_id) REFERENCES customers
@@ -214,6 +217,7 @@ CREATE TABLE invoices (
   customer_id   text   NOT NULL,
   invoice_date  date   NOT NULL,
   replaces_id   text,                       -- set when this invoice replaces a cancelled one
+  created_in    xid8   NOT NULL DEFAULT pg_current_xact_id(),   -- lines must join in this transaction
   PRIMARY KEY (copy_id, id),
   UNIQUE (copy_id, id, customer_id),
   UNIQUE (copy_id, replaces_id),            -- an invoice is replaced once
@@ -384,6 +388,7 @@ CREATE TABLE ledger_entries (
   reverses_entry_id  bigint,
   reason             text   NOT NULL CHECK (reason <> ''),
   posted_at          timestamptz NOT NULL DEFAULT now(),
+  created_in         xid8 NOT NULL DEFAULT pg_current_xact_id(),   -- lines must join in this transaction
   PRIMARY KEY (copy_id, id),
   UNIQUE (copy_id, reverses_entry_id),      -- an entry can be reversed once
   FOREIGN KEY (copy_id, invoice_id) REFERENCES invoices,
@@ -463,6 +468,36 @@ CREATE TRIGGER entries_locked BEFORE UPDATE OR DELETE OR TRUNCATE ON ledger_entr
 CREATE TRIGGER lines_locked BEFORE UPDATE OR DELETE OR TRUNCATE ON ledger_lines
   FOR EACH STATEMENT EXECUTE FUNCTION refuse_ledger_change();
 
+-- A posted entry or a sent invoice gains no lines later.
+CREATE FUNCTION check_line_is_on_time() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  parent xid8;
+BEGIN
+  IF TG_TABLE_NAME = 'ledger_lines' THEN
+    SELECT created_in INTO parent FROM ledger_entries WHERE copy_id = NEW.copy_id AND id = NEW.entry_id;
+  ELSE
+    SELECT created_in INTO parent FROM invoices WHERE copy_id = NEW.copy_id AND id = NEW.invoice_id;
+  END IF;
+  IF parent <> pg_current_xact_id() THEN
+    RAISE EXCEPTION '% is closed: lines are only accepted in the transaction that creates it', TG_ARGV[0];
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER ledger_line_on_time BEFORE INSERT ON ledger_lines
+  FOR EACH ROW EXECUTE FUNCTION check_line_is_on_time('ledger entry');
+CREATE TRIGGER invoice_line_on_time BEFORE INSERT ON invoice_lines
+  FOR EACH ROW EXECUTE FUNCTION check_line_is_on_time('invoice');
+
+-- A sent invoice never changes. Locking its row still works.
+CREATE FUNCTION refuse_invoice_change() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'invoices are never changed: credit or replace them instead';
+END $$;
+CREATE TRIGGER invoices_locked BEFORE UPDATE OR DELETE OR TRUNCATE ON invoices
+  FOR EACH STATEMENT EXECUTE FUNCTION refuse_invoice_change();
+CREATE TRIGGER invoice_lines_locked BEFORE UPDATE OR DELETE OR TRUNCATE ON invoice_lines
+  FOR EACH STATEMENT EXECUTE FUNCTION refuse_invoice_change();
+
 -- Legal moves.
 CREATE FUNCTION check_item_move() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -509,6 +544,8 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO tieout_eval;
 | I5 | The primary key on decisions, plus one match entry, one credit entry and one unapply entry per decision |
 | No trip credited twice | A unique index on credited trips. Reversing the credit releases the trip |
 | I6 | Triggers refuse update, delete and truncate, and the app's database user isn't allowed to do any of them |
+| A posted entry gains no lines | A trigger accepts lines only in the transaction that creates the entry |
+| A sent invoice never changes (§3.2) | Triggers refuse every edit, and accept lines only in the transaction that creates the invoice |
 
 A constraint can't enforce these, so they need code and tests:
 - I2 and I8, which compare totals across the whole ledger. `ledger check` covers them.

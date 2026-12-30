@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tieout
+          POSTGRES_PASSWORD: tieout
+          POSTGRES_DB: tieout
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tieout -d tieout"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://tieout:tieout@127.0.0.1:5432/tieout
+      APP_DATABASE_URL: postgresql://tieout_app:tieout_app@127.0.0.1:5432/tieout
+      EVAL_DATABASE_URL: postgresql://tieout_eval:tieout_eval@127.0.0.1:5432/tieout
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+      # `ledger check` and `eval` join in Session 3, once they exist.

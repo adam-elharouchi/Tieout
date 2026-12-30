@@ -3,3 +3,8 @@
 __pycache__/
 node_modules/
 .DS_Store
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+data/

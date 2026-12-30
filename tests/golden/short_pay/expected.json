@@ -1,0 +1,18 @@
+{
+  "invoice_id": "INV-2610-C01-1",
+  "invoiced_cents": 8800000,
+  "paid_cents": 8520000,
+  "short_cents": 280000,
+  "credit_cents": 120000,
+  "credited_trips": [
+    "T00007",
+    "T00017",
+    "T00027"
+  ],
+  "open_cents": 160000,
+  "open_because": {
+    "route 7 ran on 2 of the 5 days claimed": 80000,
+    "disputed late fees": 80000
+  },
+  "invoiced_if_log_was_right_before_billing_cents": 8680000
+}
