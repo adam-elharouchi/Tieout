@@ -143,7 +143,7 @@ CI runs ruff, pytest (with a Postgres service), `ledger check` and `eval`. CI ma
 - **Fictional data only.** No real company, customer, rider, employee or contact, in code, data, docs or commits. No rider names at all, only made-up IDs.
 - **The answer key is off limits.** Only `eval.py`, `scorecard.py` and tests may read it. Matching and AI prompts never see it.
 - **AI cost and safety.** The public site never calls the AI; it reads cached suggestions. The key lives in local env vars only. Stop at 300 calls a run.
-- **AI output is untrusted.** Validate the schema, check that every invoice ID exists and belongs to that customer, and check that the amounts add up. Otherwise discard it and send the item to a person with no suggestion.
+- **AI output is untrusted.** Validate the schema, check that every invoice ID exists and belongs to that customer, and check that the amounts add up. If a check fails, drop the invalid invoices and search that customer's other open invoices for the remaining amount (DESIGN.md §4.5). If that doesn't reach the exact total, discard it and send the item to a person with no suggestion.
 - **Excel export.** Write customer-supplied text as text, so a value starting with `=` can't run as a formula.
 - **Honest numbers.** Label scorecard results "simulated month" and tester results "simulated testers", everywhere they appear, including the README and any post. Tester time and error rate come from scripts, so never present them as human performance, usability or adoption.
 - **Secrets** live in env vars. `.env` is gitignored; `.env.example` is committed.
