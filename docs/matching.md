@@ -13,3 +13,5 @@ The first rule that fits wins. Every match records which rule fired. Only rule 1
 | 6 | Anything left, including unknown payers | Goes to a person with no suggestion | None: it makes no guess |
 
 A payment flagged as a twin can still get a suggestion, but never posts by itself.
+
+If a payment names one customer's invoice but carries another customer's name, it skips rules 3 to 5 and goes straight to rule 6. The person sees the named invoice and the payer name, with no suggestion.

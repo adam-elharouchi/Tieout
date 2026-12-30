@@ -110,7 +110,7 @@ Decisions are Adam's, made in the review chat and copied in by Claude Code.
 
 **5. AI**
 - **When:** only after every fixed rule fails to post or suggest anything.
-- **Receives:** the payment, its note, and that customer's open invoices. If the customer is unknown, the AI isn't called and a person handles it.
+- **Receives:** the payment, its note, and that customer's open invoices. If the customer is unknown, the AI isn't called and a person handles it. The same goes for a payment that names one customer's invoice but carries another customer's name.
 - **Returns:** invoice numbers, the amount for each, and a short reason quoting the words in the note it relied on.
 - **When a check fails:** drop the invalid invoices, then search that customer's other open invoices for the remaining amount.
   - One set brings the total to the exact payment: show the completed suggestion.
