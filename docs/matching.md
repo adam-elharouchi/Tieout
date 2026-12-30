@@ -14,4 +14,8 @@ The first rule that fits wins. Every match records which rule fired. Only rule 1
 
 A payment flagged as a twin can still get a suggestion, but never posts by itself.
 
+**Right number and right amount, but rule 1 can't post it.** Rule 2 handles these too:
+- **A twin:** suggests the invoice its note names, with a warning about the other payment.
+- **Another open invoice of that customer is for the same amount:** shows each of those invoices with nothing preselected, and says which one the note names. The customer may have typed the wrong month.
+
 If a payment names one customer's invoice but carries another customer's name, it skips rules 3 to 5 and goes straight to rule 6. The person sees the named invoice and the payer name, with no suggestion.

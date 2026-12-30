@@ -8,8 +8,9 @@ from tieout.files import read_corrections, read_routes, read_trips
 from tieout.generator.files import month_files
 from tieout.generator.month import Month, generate
 from tieout.handoff import Checked, Problem, Result
+from tieout.money import dollars
 from tieout.records import Route, Trip
-from tieout.run import Billed, check_and_bill, dollars, report
+from tieout.run import Billed, check_and_bill, report
 
 OCTOBER = date(2026, 10, 1)
 SENT = date(2026, 10, 31)

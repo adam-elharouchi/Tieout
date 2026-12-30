@@ -31,3 +31,11 @@ class Correction:
     reason: str
     corrected_by: str
     corrected_on: date
+
+
+@dataclass(frozen=True)
+class OpeningInvoice:
+    id: str
+    customer_id: str
+    invoice_date: date
+    amount_cents: int

@@ -41,4 +41,7 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest
-      # `ledger check` and `eval` join in Session 3, once they exist.
+      - run: python -m tieout.db.migrate
+      # Fails on any wrong automatic posting, or under 70% automatic in any month.
+      - run: python -m tieout.eval --seeds 7,11,23
+      - run: python -m tieout.ledger check

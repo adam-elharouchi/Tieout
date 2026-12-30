@@ -1,7 +1,7 @@
-"""Make a month, check its trips and print the invoices.
+"""Make a month, check its trips, post the invoices, load the bank files and match payments.
 
 Run with: python -m tieout.run --seed 7
-Matching and posting join in Session 3.
+Leftover payments wait in the queue for a person.
 """
 
 import argparse
@@ -9,12 +9,30 @@ import calendar
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
+from pathlib import Path
 
+import psycopg
+
+from tieout import config
+from tieout.bank import load_bank_file
 from tieout.billing import Invoice, bill_fixed_trips, bill_month
-from tieout.files import read_corrections, read_routes, read_trips
+from tieout.corrections import queue_corrections, save_corrections
+from tieout.files import read_corrections, read_opening_invoices, read_routes, read_trips
 from tieout.generator.create import create_month
 from tieout.handoff import Checked, Result, check_trips, corrected
+from tieout.ledger.invariants import Totals, totals
+from tieout.ledger.posting import post_invoice, post_opening_invoice
+from tieout.money import dollars
 from tieout.records import Correction, Route, Trip
+from tieout.review import match_new_payments
+
+RULES = {
+    2: "rule 2: number fits, but something is off",
+    3: "rule 3: one invoice for that amount",
+    4: "rule 4: several invoices add up",
+    5: "rule 5: the AI's turn",
+    6: "rule 6: a person decides alone",
+}
 
 
 @dataclass(frozen=True)
@@ -49,9 +67,46 @@ def check_and_bill(
     return Billed(checked, regular, bill_fixed_trips(fixed, routes, month, fixed_on), late)
 
 
-def dollars(cents: int) -> str:
-    text = f"{abs(cents) // 100:,}.{abs(cents) % 100:02}"
-    return f"({text})" if cents < 0 else text
+def copy_id(conn: psycopg.Connection, name: str) -> int:
+    row = conn.execute("SELECT id FROM copies WHERE name = %s", (name,)).fetchone()
+    assert row is not None
+    return row[0]
+
+
+def book(conn: psycopg.Connection, copy: int, folder: Path, billed: Billed) -> str:
+    """Post the month in the order it happened (§2). Returns a report."""
+    with conn.transaction():
+        for i in read_opening_invoices(folder):
+            post_opening_invoice(conn, copy, i.id, i.customer_id, i.invoice_date, i.amount_cents)
+        for invoice in billed.regular:
+            post_invoice(conn, copy, invoice)
+    save_corrections(conn, copy, read_corrections(folder))
+    out = []
+    for name in ("bank.csv", "bank_second_copy.csv"):
+        done = load_bank_file(conn, copy, (folder / name).read_bytes())
+        out.append(
+            f"BANK     {name}: {done.lines} lines, {done.loaded} loaded,"
+            f" {done.repeat} repeats, {done.held} held"
+        )
+    rules = match_new_payments(conn, copy)
+    fixes = queue_corrections(conn, copy)
+    out += ["", f"MATCH    {rules[1]} posted by rule 1, {rules.total() - rules[1]} in the queue"]
+    out += [f"  {rules[n]:>4}  {RULES[n]}" for n in sorted(rules) if n != 1]
+    out.append(f"FIXES    {fixes} late corrections with their own place in the queue")
+    with conn.transaction():
+        for invoice in billed.extra:
+            post_invoice(conn, copy, invoice)
+    found = totals(conn, copy)
+    owed = f"LEDGER   accounts receivable {dollars(found.receivable)}"
+    return "\n".join([*out, "", owed, tie_out(found)])
+
+
+def tie_out(t: Totals) -> str:
+    result = f"OFF BY {dollars(t.off_by)}" if t.off_by else "TIES"
+    return (
+        f"RECEIVED {dollars(t.received)} = APPLIED {dollars(t.applied)}"
+        f" + UNAPPLIED {dollars(t.unapplied)} · {result}"
+    )
 
 
 def report(billed: Billed) -> str:
@@ -71,8 +126,27 @@ def report(billed: Billed) -> str:
                 f" {dollars(i.amount_cents):>14}"
             )
         out.append(f"  {'TOTAL':<38}{dollars(sum(i.amount_cents for i in invoices)):>14}")
-    out += ["", f"{len(billed.late_fixes)} billed trips were corrected later (Session 3)."]
+    out += ["", f"{len(billed.late_fixes)} billed trips were corrected later."]
     return "\n".join(out)
+
+
+@dataclass(frozen=True)
+class Ran:
+    copy_name: str
+    summary: str
+    billed: Billed
+    booked: str
+
+
+def run_month(seed: int, month: date) -> Ran:
+    """Make a month in a new copy, and take it all the way to the ledger and the queue."""
+    made = create_month(seed, month)
+    folder = made.folder
+    trips, routes = read_trips(folder), read_routes(folder)
+    billed = check_and_bill(trips, routes, read_corrections(folder), month)
+    with psycopg.connect(config.app_database_url(), autocommit=True, connect_timeout=5) as conn:
+        booked = book(conn, copy_id(conn, made.copy_name), folder, billed)
+    return Ran(made.copy_name, made.summary, billed, booked)
 
 
 def main() -> None:
@@ -82,11 +156,11 @@ def main() -> None:
     args = parser.parse_args()
     month = datetime.strptime(args.month, "%Y-%m").date()
 
-    made = create_month(args.seed, month)
-    print(f"MONTH    {made.copy_name}: {made.summary}")
-    folder = made.folder
-    trips, routes = read_trips(folder), read_routes(folder)
-    print(report(check_and_bill(trips, routes, read_corrections(folder), month)))
+    done = run_month(args.seed, month)
+    print(f"MONTH    {done.copy_name}: {done.summary}")
+    print(report(done.billed))
+    print()
+    print(done.booked)
 
 
 if __name__ == "__main__":

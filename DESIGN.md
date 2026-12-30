@@ -102,7 +102,7 @@ Decisions are Adam's, made in the review chat and copied in by Claude Code.
 
 **3. The log is corrected after the invoice went out**
 1. The correction is saved beside the original trip: what changed, when, why and by whom. The original is never overwritten.
-2. An item goes in the queue showing the corrected trips, the old amount and the new amount. Nothing posts until a person approves it.
+2. An item goes in the queue showing the corrected trips, the old amount and the new amount. Nothing posts until a person approves it. If a waiting payment's suggestion already includes the credit, only the payment is in the queue. The correction gets its own item if that payment is decided without the credit.
 3. **No payment has arrived for the invoice:** it's cancelled and reissued. Alder's $15,770 invoice is reversed, and a new one goes out for $13,695.
 4. **A payment naming the invoice has arrived, even a short one still in the queue:** the invoice stays and gets a credit. This is the golden case.
 5. A payment that names a cancelled invoice goes to a person, with the replacement as the suggestion. If Alder pays $15,770, then $13,695 is applied and $2,075 stays unapplied.
@@ -120,7 +120,7 @@ Decisions are Adam's, made in the review chat and copied in by Claude Code.
 
 **2. Twin payments.** Two payments with the same customer, date and amount but different references are both real cash. Load both and flag both: a person must look before either is matched. If the twin arrives in a later file and the first is already posted, flag only the new one and leave the first posting alone. → ADR-0001
 
-**3. Matching rules.** In order, in `docs/matching.md`. The first rule that fits wins, and the match records which rule fired.
+**3. Matching rules.** In order, in `docs/matching.md`. The first rule that fits wins, and the match records which rule fired. A payment with the right number and amount that can't post by itself, because it's a twin or another open invoice is for the same amount, gets a suggestion from rule 2, not the AI.
 
 **4. Posting without a person.** Only when all of these are true: the payment names an open invoice, the amount equals that invoice's open balance, the payer name is a known name for that invoice's customer, the customer has no other open invoice for the same amount, and the payment isn't flagged as a twin. A near-miss name, even a typo, goes to a person. Target: at least 70% of payments post automatically, with 0 wrong. → ADR-0002
 

@@ -10,7 +10,7 @@ from itertools import combinations
 
 from tieout.billing import invoice_id
 from tieout.generator import names
-from tieout.records import Correction, Route, Trip
+from tieout.records import Correction, OpeningInvoice, Route, Trip
 
 GOLDEN = "golden"
 # How many payments of each kind (DESIGN.md §2). The other 75 are clean.
@@ -44,14 +44,6 @@ class Customer:
     name: str
     company: str
     bank_name: str
-
-
-@dataclass(frozen=True)
-class OpeningInvoice:
-    id: str
-    customer_id: str
-    invoice_date: date
-    amount_cents: int
 
 
 @dataclass(frozen=True)

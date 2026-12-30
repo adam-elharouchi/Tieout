@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
-from tieout.records import Correction, Route, Trip
+from tieout.records import Correction, OpeningInvoice, Route, Trip
 
 
 def _rows(path: Path) -> Iterator[dict[str, str]]:
@@ -51,4 +51,16 @@ def read_corrections(folder: Path) -> list[Correction]:
             date.fromisoformat(r["corrected_on"]),
         )
         for r in _rows(folder / "corrections.csv")
+    ]
+
+
+def read_opening_invoices(folder: Path) -> list[OpeningInvoice]:
+    return [
+        OpeningInvoice(
+            r["id"],
+            r["customer_id"],
+            date.fromisoformat(r["invoice_date"]),
+            int(r["amount_cents"]),
+        )
+        for r in _rows(folder / "opening_invoices.csv")
     ]

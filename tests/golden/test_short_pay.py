@@ -1,6 +1,6 @@
 """The golden case in CLAUDE.md: $88,000 invoiced, $85,200 paid, and why.
 
-Matching, the credit and the ledger join in Session 3. They read the same files.
+Matching, the credit and the ledger are in tests/integration/test_golden_case.py, on the same files.
 """
 
 import csv
