@@ -1,6 +1,6 @@
 # Tieout — Design
 
-> **Author:** Adam El Harouchi · **Reviewer:** Claude Code (Plan Mode) · **Status:** DRAFT
+> **Author:** Adam El Harouchi · **Reviewer:** Claude Code (Plan Mode) · **Status:** every section APPROVED (2026-12-30)
 >
 > Copy this to `DESIGN.md` and write every answer yourself. Bullets are fine; vague answers are not. Every "it depends" needs a number or a decision.
 > A section is finished when the reviewer marks it `APPROVED`.
@@ -15,17 +15,33 @@
 | Money | Integer cents |
 | Render free web service | Sleeps after 15 minutes idle, takes about 1 minute to wake, and loses local files. No free background workers |
 | Render free Postgres | Expires 30 days after creation |
+| Neon free Postgres | 1 GB per project, 100 compute hours a month, sleeps after 5 minutes idle (checked 2026-12-30) |
 | AI | `claude-haiku-5-5`: $0.10 per million input tokens, $0.50 per million output (prompts up to 100,000 tokens) |
 | Budget | ≤ $5 for the week |
 | Time | About 20 h. Testers Saturday Jan 2; shipped Sunday Jan 3, 2027 |
 
 ---
 
-## §1 Users and proof · Status: ☐
-1. Who works the exception queue, and what are they trying to finish by the end of the day?
-2. Name your 5 testers. When will each one do it?
-3. What single mistake by Tieout would make an accounts receivable team stop using it?
-4. Which numbers prove it worked? Separate the simulated ones from the real ones.
+## §1 Users and proof · Status: APPROVED (2026-12-30)
+Decisions are Adam's, made in the review chat and copied in by Claude Code.
+
+**1. Who works the queue.** An accounts receivable clerk. By 5 p.m., every item in the queue has a decision from that day. Reject counts as a decision and leaves the payment in the queue (§6.3), so nobody has to guess who sent $23,136.48 with no name and no note. The queue shows which items were already looked at, by whom and when.
+
+**2. Testers.** T1–T5, defined in `docs/sessions.md`. They're scripts, not people, and they run on Saturday, January 2, 2027. There are no real users.
+
+**3. The mistake that would end it.** Applying one customer's payment to another customer's invoice without a person. Received still equals applied plus unapplied and every total ties, so nothing flags it until a customer complains. That's why only rule 1 posts by itself, and why the target is 0 wrong.
+
+**4. Proof**
+
+| Number | Where it comes from |
+|---|---|
+| Wrong automatic postings: 0 | `eval` on seeds 7, 11 and 23, checked against the answer key |
+| Payments posted without a person: at least 70% | The same `eval` runs, simulated months |
+| Drop in exceptions, against both baselines | Scorecard, simulated month (§8.5) |
+| One posting per payment after a crash at any step | The crash test, which kills a real process (I4) |
+
+- The first, second and fourth are targets until Session 3 measures them, and the third until Session 4.
+- Nothing here comes from real users. Tester times and error rates are reported separately, labeled "simulated testers".
 
 ## §2 The fake month · Status: APPROVED (2026-12-29)
 Decisions are Adam's, made in the review chat and copied in by Claude Code.
@@ -596,28 +612,105 @@ No half-posted state can exist, so there's no delete or override button.
 
 **4. Two people at once.** The first decision to reach the database wins, and a database rule allows only one decision per item and round (§6). The second person sees who decided, what and when, and can press Disagree. That sends the item back to the queue for another look. If the first decision was wrong, it's reversed and reposted (§5.3).
 
-## §8 Review queue, aging and scorecard · Status: ☐
-1. What evidence must be on screen before someone can approve responsibly?
-2. How do you stop people from accepting every AI suggestion without reading it?
-3. What date does aging count from: trip, invoice or due date? When does an account get its nearing-60-days flag?
-4. Define each scorecard measure as a formula: cycle time, rework, exceptions, data completeness, billing corrections, adoption.
-5. What exactly does the baseline run skip? Is that comparison fair, and what would a sceptical finance director say?
+## §8 Review queue, aging and scorecard · Status: APPROVED (2026-12-30)
+Decisions are Adam's, made in the review chat and copied in by Claude Code.
 
-## §9 Hosting and testers · Status: ☐
-1. Where do the web app and database run? → ADR
-2. Five testers use the same site. How does each get their own copy of the 20 exceptions without logins?
-3. Where does background work run when the free host has no worker?
-4. How do you record time per item, and what if someone takes a phone call halfway through?
+**1. Evidence before approving.** The item page shows:
+- **The payment and its note:** payer name, date, amount, and the note exactly as the bank sent it.
+- **The invoice and the gap:** open balance, amount paid, and the difference.
+- **The trip log for the route:** each disputed day, whether it ran, and who corrected it and when.
+- **The suggestion**, when there is one. It says what it would do, what stays open and why: "Credit $1,200, leaves $1,600 open, because..." There's no separate panel for rules or balances.
 
-## §10 Failure modes · Status: ☐
-At least 6 rows.
+**2. Rubber-stamping.** Accept works only on the item page, never from the queue list. For an AI suggestion, no invoice is preselected: the person ticks each one before Accept works. A careless person can still tick without reading, and tester T2 measures that.
+
+**3. Aging**
+- Age counts from the invoice date to today's date. Fairmont's October 31 invoice is 58 days old on December 28.
+- A reissued invoice counts from its own date. Alder's replacement, dated November 20, is 38 days old that day, not 58.
+- An account is flagged "nearing 60 days" when its oldest open invoice reaches 45 days.
+- The columns are 0–30, 31–60, 61–90 and over 90 days, and the flag changes to "over 60 days" on day 61.
+
+**4. Scorecard measures.** Labeled "simulated month".
+
+| Measure | Formula |
+|---|---|
+| Exceptions | Payments that need a person ÷ all payments. Held trips aren't counted |
+| Rework | Postings reversed ÷ all postings |
+| Billing corrections | Invoices credited or reissued ÷ all invoices sent |
+| Data completeness | Trips that arrived with no problem ÷ all trips, before any fixes: 8,824 ÷ 8,912 = 99.0% for seed 7. The same in every run |
+| Bad trips billed | Count of trips that arrived with a problem and still went onto a regular invoice unfixed |
+| Cycle time | Days from invoice date to payment date. The same in every run, because the customer decides when to pay |
+
+- Cycle time is the average over matched payments.
+- Adoption is left out: there are no real users to measure.
+
+**5. Baselines.** Two, on the same month, shown side by side:
+
+| Run | Trip checks | Matching |
+|---|---|---|
+| Nothing | None | None, so a person handles every payment |
+| Basic matching | None | Only an exact invoice number with the exact amount |
+| Tieout | All of §3 | All of §4 |
+
+A finance director would say nobody works with no matching at all. The second baseline answers that. The README's first line gives both results, and the scorecard states what each baseline skips.
+
+## §9 Hosting and testers · Status: APPROVED (2026-12-30)
+Decisions are Adam's, made in the review chat and copied in by Claude Code.
+
+**1. Where it runs.** The web app on Render's free plan, the database on Neon's free plan. Cost: $0. → ADR-0004
+- Render's own free database would expire after 30 days, before a recruiter opens the link in February.
+- The app sleeps after 15 idle minutes and the database after 5, so the first visit takes about a minute. The README says so.
+- The live site gets only the app's database login. It has no owner login, no answer key login and no AI key.
+
+**2. Copies without logins**
+- **Testers:** each gets a copy of the same month behind a long random link. A wrong link shows nothing, and a link can be switched off.
+- **Visitors:** the public address shows a finished month, read-only. A "Try it" button hands out one of 20 copies made in advance. When none are left, visitors still have the read-only month.
+- One copy per visit was rejected: at an estimated 3 MB each, about 300 visits would fill Neon's 1 GB, and ledger rows can't be deleted.
+
+**3. Background work.** One GitHub Actions job, started by hand, creates copies, bills them, matches them and loads the saved AI answers. It also tops up the 20 visitor copies. The live database's owner login is a GitHub secret. The AI key stays on Adam's Mac, so the job never calls the AI.
+
+**4. Time per item.** From first opening the item to the decision, breaks included. T3 opens at 10:00, leaves for 20 minutes and accepts at 10:23: that's 23 minutes. Results use the median, so one long break among 20 items barely moves it.
+
+**5. A run that breaks.** The tester starts over with a new copy and a new link. The broken run is kept and reported, but not counted.
+
+**6. Details**
+- The 20 exceptions are the first 20 in the queue. Every copy uses seed 7, so they're the same for everyone.
+- §6 needs a second migration. `copies` gets a link code, a purpose (tester, visitor or read-only) and the time it was handed out. A new table records when each item was first opened.
+
+## §10 Failure modes · Status: APPROVED (2026-12-30)
+Decisions are Adam's, made in the review chat and copied in by Claude Code.
 
 | Failure | How you detect it | What the user sees | Recovery |
 |---|---|---|---|
-| | | | |
+| The process dies during an accept (§7.2) | Nothing was saved, so the item is still undecided | The item, still open | Press Accept again. It posts once |
+| The database stops answering during an accept | The request times out | "Checking whether this posted." The page keeps asking, and never presses Accept itself | It shows the posting, or gives the Accept button back if nothing posted |
+| A bank file loads only partway (§7.2) | Fewer payments than the expected count saved first | "30 of 51 loaded" on every page | Load the file again. It skips the 30 and adds the 21 |
+| The bank sends a known reference with different details (§4.1) | The reference exists, but the amount, date or payer differs | The line is held for a person and isn't counted as cash | A person checks it with the bank |
+| Received doesn't equal applied plus unapplied | Checked before every posting and on every page, and by `ledger check` | "OFF BY 250.00" in red. Accept is off everywhere in that copy, and automatic matches stop. Everything can still be read | Find the bug and write a failing test. Fix the ledger with new correcting entries, never edits. Posting resumes when it ties |
+| The wrong customer's invoice was paid (§5.3) | A person presses Disagree, or `eval` finds it in the simulated months | The item is reopened, with who decided, what and when | Reverse and repost |
+| Two people decide the same item (§7.4) | The database refuses the second decision | Who decided, what and when, and a Disagree button | None needed. It posted once |
+| The AI stops partway (8 of 14 answers) | Payments with no saved answer | Nothing on the live site, which never calls the AI | Keep the 8 and ask again for the 6 before making copies. If the AI is still down, those 6 go to a person |
+| The AI gives a bad answer (§4.5) | An invented invoice, another customer's invoice, or amounts that don't add up | A completed suggestion, or none | Automatic, by the rules in §4.5 |
+| No visitor copies are left (§9.2) | None of the 20 is unused | The read-only month, and a note that all copies are in use | Run the GitHub Actions job to add more |
 
-## §11 Cut list · Status: ☐
-Wednesday night, the golden case doesn't post correctly. What gets cut, in what order? Saturday's testers don't move.
+While posting is stopped, correcting entries are posted with the owner login by a command, not from the site.
+
+## §11 Cut list · Status: APPROVED (2026-12-30)
+Decisions are Adam's, made in the review chat and copied in by Claude Code.
+
+**1. When.** If the golden case doesn't post correctly and survive the crash test once Session 3's 5 hours are used, cutting starts, however close the fix feels.
+
+**2. What goes, in order.** Stop cutting as soon as the time is back.
+
+| # | Cut | What changes |
+|---|---|---|
+| 1 | AI suggestions | Leftovers go to a person with no suggestion. The scorecard and README say there's no AI |
+| 2 | Cancel and reissue | All 6 late corrections become credits, so §2, §3 and the generator change |
+| 3 | The "Try it" button | Visitors get only the read-only month. Testers keep their links |
+| 4 | The basic matching baseline | One baseline, and the README gives one number and says what it skips |
+| 5 | Resuming a bank file | A file loads completely or not at all. This saves time only if it isn't built yet |
+| 6 | Some of the five testers | Fewer run on Saturday, January 2, and the definition of done and README say how many. The date doesn't move |
+
+**3. Never cut.** The crash tests, the `eval` check for 0 wrong automatic postings, and the Excel export.
 
 ---
 

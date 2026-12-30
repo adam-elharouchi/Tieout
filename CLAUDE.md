@@ -126,7 +126,7 @@ uv pip install -e ".[dev]"
 python -m tieout.db.migrate
 python -m tieout.generator --seed 7 --month 2026-10     # writes trips, bank file, answer key
 python -m tieout.run --seed 7                           # handoff → billing → matching → posting
-python -m tieout.run --seed 7 --baseline                # same month, no checks, no matching rules
+python -m tieout.run --seed 7 --baseline                # same month, both baselines (DESIGN.md §8.5)
 python -m tieout.ledger check                           # I1, I2, I8; exits non-zero on failure
 python -m tieout.eval --seeds 7,11,23                   # match rate and wrong-match count
 python -m tieout.suggest --seed 7                       # calls the AI once, caches the answers
@@ -228,7 +228,7 @@ CI runs ruff, pytest (with a Postgres service), `ledger check` and `eval`. CI ma
 - Connections to a real bank, NetSuite, Workday or any ERP
 - Bus sales, leases, parts or service billing
 - Customer emails, dunning letters or a customer portal
-- Accounts, passwords or roles (testers get a signed link)
+- Accounts, passwords or roles (testers get a private link)
 - Trained machine-learning models
 - AI anywhere except leftover match suggestions
 - Taxes, multiple currencies or partial-day rates
