@@ -1,0 +1,55 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "question": {
+    "payer_name": "Wrenfield Valley Schools",
+    "paid_on": "2026-11-11",
+    "amount_cents": 5444000,
+    "note": "For Cobble Row, and half of Glass Pond",
+    "invoices": [
+      {
+        "invoice_id": "INV-2610-C10-1",
+        "school": "Cobble Row",
+        "month": "October 2026",
+        "owes_cents": 4195500
+      },
+      {
+        "invoice_id": "INV-2610-C10-2",
+        "school": "Glass Pond",
+        "month": "October 2026",
+        "owes_cents": 2497000
+      },
+      {
+        "invoice_id": "INV-2610-C10-3",
+        "school": "Harvest Road",
+        "month": "October 2026",
+        "owes_cents": 6413000
+      },
+      {
+        "invoice_id": "INV-2610-C10-4",
+        "school": "Kite Field",
+        "month": "October 2026",
+        "owes_cents": 3773000
+      },
+      {
+        "invoice_id": "INV-2610-C10-X",
+        "school": "Cobble Row",
+        "month": "November 2026",
+        "owes_cents": 28500
+      }
+    ]
+  },
+  "answer": {
+    "invoices": [
+      {
+        "invoice_id": "INV-2610-C10-1",
+        "amount_cents": 4195500
+      },
+      {
+        "invoice_id": "INV-2610-C10-2",
+        "amount_cents": 1248500
+      }
+    ],
+    "quote": "For Cobble Row, and half of Glass Pond",
+    "reason": "The payment covers the full invoice for Cobble Row at 41,955.00 and half of the invoice for Glass Pond at 12,485.00, totaling 54,440.00."
+  }
+}

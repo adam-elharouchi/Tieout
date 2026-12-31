@@ -2,6 +2,7 @@
 
 Run with: python -m tieout.run --seed 7
 Leftover payments wait in the queue for a person.
+--baseline compares the month with both baselines and saves the result for the scorecard (§8.5).
 """
 
 import argparse
@@ -22,6 +23,7 @@ from tieout.generator.create import create_month
 from tieout.handoff import Checked, Result, check_trips, corrected
 from tieout.ledger.invariants import Totals, totals
 from tieout.ledger.posting import post_invoice, post_opening_invoice
+from tieout.matching.suggest import use_saved_answers
 from tieout.money import dollars
 from tieout.records import Correction, Route, Trip
 from tieout.review import match_new_payments
@@ -96,6 +98,11 @@ def book(conn: psycopg.Connection, copy: int, folder: Path, billed: Billed) -> s
     with conn.transaction():
         for invoice in billed.extra:
             post_invoice(conn, copy, invoice)
+    ai = use_saved_answers(conn, copy)
+    out.append(
+        f"AI       {ai.suggested} suggested from saved answers, {ai.failed} failed the checks,"
+        f" {len(ai.missing)} with no saved answer"
+    )
     found = totals(conn, copy)
     owed = f"LEDGER   accounts receivable {dollars(found.receivable)}"
     return "\n".join([*out, "", owed, tie_out(found)])
@@ -153,9 +160,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m tieout.run")
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--month", default="2026-10", help="default 2026-10")
+    parser.add_argument("--baseline", action="store_true", help="compare it with both baselines")
     args = parser.parse_args()
     month = datetime.strptime(args.month, "%Y-%m").date()
 
+    if args.baseline:
+        from tieout.reports.scorecard import baseline  # it imports this module
+
+        return baseline(args.seed, month)
     done = run_month(args.seed, month)
     print(f"MONTH    {done.copy_name}: {done.summary}")
     print(report(done.billed))

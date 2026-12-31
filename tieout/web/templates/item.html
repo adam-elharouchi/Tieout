@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}{{ item.who }}{% endblock %}
+{% macro days(rows) %}
+<table class="log">
+  <thead><tr><th scope="col">Day</th><th scope="col">Route</th><th scope="col">Log says</th><th scope="col">Corrected by</th></tr></thead>
+  <tbody>
+  {% for d in rows %}
+    <tr><td>{{ d.on|short_day }}</td><td>{{ d.route }}</td><td>{{ d.says }}</td><td>{{ d.fixed or "Not corrected" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+{% macro names() %}
+<form method="post" action="{{ url_for('pick_clerk', item_id=item.id) }}" class="actions names">
+  {% for c in clerks %}<button name="clerk" value="{{ c }}"{% if c == clerk %} aria-pressed="true"{% endif %}>{{ c }}</button>{% endfor %}
+</form>
+{% endmacro %}
+{% macro stopped() %}{% if books.off_by %}<p class="stopped">Nothing can post while the totals are OFF BY {{ books.off_by|money }}. You can still read everything.</p>{% endif %}{% endmacro %}
+{% block main %}
+<div class="head">
+  <p><a href="{{ url_for('queue') }}">Back to the queue</a></p>
+  <h1>{{ item.who }}</h1>
+  <p>{{ item.title }}</p>
+</div>
+
+{% if item.payment %}
+<section>
+  <h2>Payment</h2>
+  <dl class="facts">
+    <div><dt>Name from the bank</dt><dd>{{ item.payment[0] or "None" }}</dd></div>
+    <div><dt>Date</dt><dd>{{ item.payment[1]|day }}</dd></div>
+    <div><dt>Amount</dt><dd>{{ item.payment[2]|money }}</dd></div>
+    <div><dt>Note</dt><dd>{{ item.payment[3] or "None" }}</dd></div>
+  </dl>
+</section>
+{% endif %}
+
+{% macro act(kind, key, label, main=false, off=false) %}
+<form method="post" action="{{ url_for('simple' if kind in ('reject', 'disagree', 'keep') else 'undo', item_id=item.id, **({'kind': kind} if kind != 'reverse' else {})) }}" data-decision>
+  <input type="hidden" name="round" value="{{ item.round }}">
+  <button{% if main %} class="main"{% endif %}{% if key %} data-key="{{ key }}"{% endif %}{% if off or not clerk %} disabled aria-describedby="first"{% endif %}>{% if key %}<kbd>{{ key|upper }}</kbd> {% endif %}{{ label }}</button>
+</form>
+{% endmacro %}
+{% if item.figures %}
+<section>
+  <h2>{{ "Invoices" if item.figures|length > 3 and item.payment and not item.live else "Invoice" }}</h2>
+  <table class="figures">
+    <tbody>
+    {% for f in item.figures %}
+      <tr{% if f.total %} class="total"{% endif %}><th scope="row">{{ f.label }}</th><td class="num{% if f.cents < 0 %} neg{% endif %}">{{ f.cents|money }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% if item.days or item.log_note or item.other_days %}
+<section>
+  <h2>Trip log</h2>
+  <div>
+    {% if item.days %}{{ days(item.days) }}{% endif %}
+    {% if item.log_note %}<p class="plain">{{ item.log_note }}</p>{% endif %}
+    {% if item.other_days %}
+    <details>
+      <summary>{{ item.other_days|length }} other billed {{ "day" if item.other_days|length == 1 else "days" }} on {{ item.other_days|map(attribute="route")|unique|join(" and ") }}, all ran</summary>
+      {{ days(item.other_days) }}
+    </details>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section class="decide" id="decide">
+  <h2>{{ "Edit" if edit is not none else "Suggestion" if item.suggestion else "Decision" }}</h2>
+  <div data-item="{{ url_for('item', item_id=item.id) }}" data-ask="{{ url_for('was_decided', item_id=item.id, round=item.round) }}">
+    {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+    {% for d in item.decisions %}<p class="logged">{{ d }}</p>{% endfor %}
+
+    {% if not read_only and (item.waiting or (item.state == "posted" and item.live)) %}
+    {% if clerk %}
+    <details class="who-am-i"><summary>Deciding as {{ clerk }}. Change</summary>{{ names() }}</details>
+    {% else %}
+    <p class="plain" id="first"><strong>Who's deciding?</strong> Pick a name to turn on the buttons.</p>{{ names() }}
+    {% endif %}
+    {% endif %}
+
+    {% if edit is not none %}
+    {% include "edit.html" %}
+    {% elif read_only %}
+    {% if item.waiting %}<p class="suggestion">{{ item.suggestion|replace(" Choose one.", " Nobody has chosen yet.") or "No suggestion. A person has to choose the invoices, or leave it in the queue." }}</p>{% endif %}
+    {% elif item.waiting and item.live %}
+    <p class="suggestion">Someone sent this back. Is the posting above right?</p>
+    {{ stopped() }}
+    <div class="actions">
+      {{ act("keep", "a", "Keep it as posted", main=true) }}
+      {% if item.payment %}<a class="button" data-key="e" href="{{ url_for('item', item_id=item.id, edit=1) }}#decide"{% if not clerk %} aria-disabled="true"{% endif %}><kbd>E</kbd> Edit</a>{% endif %}
+      {{ act("reverse", "r", "Reverse it, choose later", off=books.off_by) }}
+    </div>
+    {% elif item.waiting %}
+    {% if item.by_ai %}<p class="ai">Suggested by AI. Check each invoice before you tick it.</p>{% endif %}
+    <p class="suggestion">{{ item.suggestion or ("No suggestion. Choose the invoices yourself, or leave it in the queue." if item.figures else "No suggestion. Nothing here says who paid or what it's for.") }}</p>
+    {% if item.accept %}
+    <form method="post" id="accept" action="{{ url_for('accept', item_id=item.id) }}" data-decision>
+      <input type="hidden" name="round" value="{{ item.round }}">
+      {% if item.pick == "one" %}
+      <fieldset>
+        <legend>Choose one{{ " invoice" if item.options[0].choices|length == 1 else " set" }}</legend>
+        {% for o in item.options %}
+        <label>
+          <input type="radio" name="option" value="{{ o.key }}">
+          <span class="inv">{% for c in o.choices %}{{ c.invoice }}<small>{{ c.about }}</small>{% endfor %}</span>
+          <span class="num">{{ o.choices|sum(attribute="applies")|money }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      {% elif item.pick == "each" %}
+      {% for o in item.options %}
+      <fieldset data-set>
+        <legend>{{ "Tick each invoice you agree with" if item.options|length == 1 else "Set " ~ loop.index }}</legend>
+        {% for c in o.choices %}
+        <label>
+          <input type="checkbox" name="tick" value="{{ o.key }}:{{ c.invoice }}">
+          <span class="inv">{{ c.invoice }}<small>{{ c.about }}</small></span>
+          <span class="num">{{ c.applies|money }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      {% endfor %}
+      {% else %}
+      <input type="hidden" name="option" value="{{ item.options[0].key }}">
+      {% endif %}
+    </form>
+    {% if item.pick and clerk and not books.off_by %}<p id="first" class="hint">{{ ("Choose an invoice" if item.options[0].choices|length == 1 else "Choose a set") if item.pick == "one" else "Tick every invoice" }} to turn on Accept.</p>{% endif %}
+    {% endif %}
+    {{ stopped() }}
+    <div class="actions">
+      {% if item.accept %}
+      <button form="accept" class="main" data-key="a"{% if item.pick and clerk and not books.off_by %} data-needs-pick{% endif %}{% if item.pick or books.off_by or not clerk %} disabled aria-describedby="first"{% endif %}><kbd>A</kbd> {{ item.accept }}</button>
+      {% endif %}
+      {% if item.payment %}<a class="button{% if not item.accept %} main{% endif %}" data-key="e" href="{{ url_for('item', item_id=item.id, edit=1) }}#decide"{% if not clerk %} aria-disabled="true"{% endif %}><kbd>E</kbd> {{ "Edit" if item.accept else "Choose invoices" }}</a>{% endif %}
+      {{ act("reject", "r", "Reject" if item.accept else "Leave in the queue") }}
+    </div>
+    {% elif item.live %}
+    <div class="actions">{{ act("disagree", "", "Disagree, look at it again") }}</div>
+    {% elif item.state == "open" %}
+    <p class="suggestion">Matching hasn't looked at this payment yet.</p>
+    {% endif %}
+    <p class="checking" role="status" hidden></p>
+  </div>
+</section>
+{% endblock %}

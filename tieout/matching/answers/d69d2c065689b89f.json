@@ -1,0 +1,37 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "question": {
+    "payer_name": "Coppervale Township Schools",
+    "paid_on": "2026-11-10",
+    "amount_cents": 2783000,
+    "note": "For Beacon Rise, and half of Kite Field",
+    "invoices": [
+      {
+        "invoice_id": "INV-2610-C04-1",
+        "school": "Beacon Rise",
+        "month": "October 2026",
+        "owes_cents": 1903000
+      },
+      {
+        "invoice_id": "INV-2610-C04-2",
+        "school": "Kite Field",
+        "month": "October 2026",
+        "owes_cents": 1760000
+      }
+    ]
+  },
+  "answer": {
+    "invoices": [
+      {
+        "invoice_id": "INV-2610-C04-1",
+        "amount_cents": 1903000
+      },
+      {
+        "invoice_id": "INV-2610-C04-2",
+        "amount_cents": 880000
+      }
+    ],
+    "quote": "For Beacon Rise, and half of Kite Field",
+    "reason": "The payment note specifies the full amount for Beacon Rise at 19,030.00 and half of the invoice for Kite Field at 8,800.00, adding up to the total payment of 27,830.00."
+  }
+}

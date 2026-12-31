@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import psycopg
 
 from tieout.money import dollars
+from tieout.reports.aging import OpenInvoice
 
 
 @dataclass(frozen=True)
@@ -45,6 +46,21 @@ def totals(conn: psycopg.Connection, copy_id: int) -> Totals:
     return Totals(*row)
 
 
+def open_invoices(conn: psycopg.Connection, copy_id: int) -> list[OpenInvoice]:
+    """Every invoice with a balance, for aging. Calculated from the ledger each time (§5.5)."""
+    rows = conn.execute(
+        "SELECT i.id, c.id, c.name, i.invoice_date, sum(l.debit_cents - l.credit_cents)::bigint"
+        " FROM ledger_lines l"
+        " JOIN invoices i ON i.copy_id = l.copy_id AND i.id = l.invoice_id"
+        " JOIN customers c ON c.copy_id = i.copy_id AND c.id = i.customer_id"
+        " WHERE l.copy_id = %s AND l.account = 'accounts_receivable'"
+        " GROUP BY i.id, c.id, c.name, i.invoice_date"
+        " HAVING sum(l.debit_cents - l.credit_cents) <> 0 ORDER BY i.id",
+        (copy_id,),
+    )
+    return [OpenInvoice(*row) for row in rows]
+
+
 @dataclass(frozen=True)
 class Problem:
     rule: str
@@ -53,7 +69,8 @@ class Problem:
 
 
 def problems(conn: psycopg.Connection, copy_id: int) -> list[Problem]:
-    """Everything wrong in a copy: I1 for each entry, I2 for the whole, and no impossible balances.
+    """Everything wrong in a copy: I1 for each entry, I2 and I8 for the whole, and no impossible
+    balances.
 
     When I2 is off, the entries that caused it are listed too, unless they were already reversed.
     """
@@ -69,7 +86,11 @@ def problems(conn: psycopg.Connection, copy_id: int) -> list[Problem]:
             (copy_id,),
         )
     ]
-    if off := totals(conn, copy_id).off_by:
+    found_totals = totals(conn, copy_id)
+    aged = sum(i.cents for i in open_invoices(conn, copy_id))
+    if off := aged - found_totals.receivable:
+        found.append(Problem("I8", None, f"OFF BY {dollars(off)}: aging vs accounts receivable"))
+    if off := found_totals.off_by:
         found.append(Problem("I2", None, f"OFF BY {dollars(off)}: received vs applied + unapplied"))
         found += [
             Problem("I2", entry_id, f"entry {entry_id} ({kind}) is off by {dollars(cents)}")

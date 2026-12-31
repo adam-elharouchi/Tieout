@@ -1,0 +1,30 @@
+{
+  "trips": 8494,
+  "complete_trips": 8406,
+  "days_to_pay": 1094,
+  "paid": 100,
+  "nothing": {
+    "payments": 100,
+    "posted": 0,
+    "wrong": 0,
+    "invoices": 111,
+    "need_correction": 26,
+    "bad_trips_billed": 50
+  },
+  "basic": {
+    "payments": 100,
+    "posted": 66,
+    "wrong": 2,
+    "invoices": 111,
+    "need_correction": 26,
+    "bad_trips_billed": 50
+  },
+  "tieout": {
+    "payments": 100,
+    "posted": 75,
+    "wrong": 0,
+    "invoices": 136,
+    "need_correction": 6,
+    "bad_trips_billed": 0
+  }
+}

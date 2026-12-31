@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Tieout</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='sheet.css') }}">
+  <script src="{{ url_for('static', filename='keys.js') }}" defer></script>
+</head>
+<body>
+  <div class="paper">
+    <header class="masthead">
+      {% if bare %}<span class="name">TIEOUT</span>{% else %}
+      <a class="name" href="{{ url_for('queue') }}">TIEOUT</a>
+      <nav aria-label="Pages">
+        {% for page, name in (("queue", "Queue"), ("aging", "Aging"), ("scorecard", "Scorecard"), ("ledger", "Ledger")) %}
+        <a href="{{ url_for(page) }}"{% if request.endpoint == page %} aria-current="page"{% endif %}>{{ name }}</a>
+        {% endfor %}
+      </nav>
+      {% endif %}
+      <p>Larkfield Transit, a fictional bus company. Simulated month, October 2026.</p>
+    </header>
+    {% if read_only %}
+    <div class="offer">
+      <p>{% if all_in_use %}<strong>Every copy is in use right now.</strong> You can still look around this month.{% else %}<strong>This month is finished and read-only.</strong> A script accepted the suggestions, not a person.{% endif %}</p>
+      {% if not all_in_use %}<form method="post" action="{{ url_for('try_it') }}" data-once><button>{{ "Go back to your copy" if has_copy else "Try it on your own copy" }}</button></form>{% endif %}
+    </div>
+    {% elif visiting %}
+    <div class="offer"><p><strong>This copy is yours.</strong> Decide anything you like. Nobody else sees it.</p></div>
+    {% endif %}
+    {% for f in partial or () %}
+    <p class="partial">{{ f.done }} of {{ f.expected }} loaded. Nothing from this bank file posts until it's loaded again.</p>
+    {% endfor %}
+    <main>{% block main %}{% endblock %}</main>
+    {% if books %}
+    <footer class="tieline">
+      <span>RECEIVED {{ books.received|money }}</span>
+      <span>= APPLIED {{ books.applied|money }}</span>
+      <span>+ UNAPPLIED {{ books.unapplied|money }}</span>
+      {% if books.off_by %}<strong class="off">· OFF BY {{ books.off_by|money }}</strong>
+      {% else %}<strong class="ties">· TIES</strong>{% endif %}
+    </footer>
+    {% endif %}
+  </div>
+</body>
+</html>

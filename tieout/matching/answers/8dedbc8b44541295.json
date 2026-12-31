@@ -1,0 +1,49 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "question": {
+    "payer_name": "Heronsway Valley Schools",
+    "paid_on": "2026-11-12",
+    "amount_cents": 2083750,
+    "note": "For Beacon Rise, and half of Elm Court",
+    "invoices": [
+      {
+        "invoice_id": "INV-2610-C08-1",
+        "school": "Beacon Rise",
+        "month": "October 2026",
+        "owes_cents": 726000
+      },
+      {
+        "invoice_id": "INV-2610-C08-2",
+        "school": "Elm Court",
+        "month": "October 2026",
+        "owes_cents": 2715500
+      },
+      {
+        "invoice_id": "INV-2610-C08-3",
+        "school": "Jackdaw Green",
+        "month": "October 2026",
+        "owes_cents": 4074500
+      },
+      {
+        "invoice_id": "INV-2610-C08-X",
+        "school": "Jackdaw Green",
+        "month": "November 2026",
+        "owes_cents": 77000
+      }
+    ]
+  },
+  "answer": {
+    "invoices": [
+      {
+        "invoice_id": "INV-2610-C08-1",
+        "amount_cents": 726000
+      },
+      {
+        "invoice_id": "INV-2610-C08-2",
+        "amount_cents": 1357750
+      }
+    ],
+    "quote": "For Beacon Rise, and half of Elm Court",
+    "reason": "The note allocates 7,260.00 for Beacon Rise in full and 13,577.50 for half of Elm Court, matching the payment of 20,837.50."
+  }
+}

@@ -65,7 +65,7 @@ def accept(
         state, earlier = _claim(conn, copy_id, item_id, round_no, "accept", by, rule)
         if earlier:
             return earlier
-        if state == "posted" or _live_entries(conn, copy_id, item_id):
+        if state == "posted" or live_entries(conn, copy_id, item_id):
             raise PostingRefused("This payment is already posted. Keep it, or reverse it first.")
         _post_lines(conn, copy_id, item_id, round_no, lines, reason)
         return _finish(conn, copy_id, item_id, round_no, "posted")
@@ -86,7 +86,7 @@ def accept_correction(
         if earlier:
             return earlier
         found = proposal(conn, copy_id, item_id)
-        if found is None or state == "posted" or _live_entries(conn, copy_id, item_id):
+        if found is None or state == "posted" or live_entries(conn, copy_id, item_id):
             raise PostingRefused("There's no waiting correction here.")
         if not found.trips:
             raise PostingRefused("These trips were already credited.")
@@ -148,7 +148,7 @@ def reject(conn: psycopg.Connection, copy_id: int, item_id: int, round_no: int, 
         state, earlier = _claim(conn, copy_id, item_id, round_no, "reject", by)
         if earlier:
             return earlier
-        if state not in ("queue", "reopened") or _live_entries(conn, copy_id, item_id):
+        if state not in ("queue", "reopened") or live_entries(conn, copy_id, item_id):
             raise PostingRefused("Only a payment that's waiting in the queue can be rejected.")
         return _finish(conn, copy_id, item_id, round_no, state)
 
@@ -163,7 +163,7 @@ def disagree(
             return earlier
         if state != "posted":
             raise PostingRefused("Only a posted payment can be disagreed with.")
-        if not _live_entries(conn, copy_id, item_id):
+        if not live_entries(conn, copy_id, item_id):
             raise PostingRefused("This can't be reversed. Correct the trip log again instead.")
         return _finish(conn, copy_id, item_id, round_no, "reopened")
 
@@ -174,7 +174,7 @@ def keep(conn: psycopg.Connection, copy_id: int, item_id: int, round_no: int, by
         state, earlier = _claim(conn, copy_id, item_id, round_no, "keep", by)
         if earlier:
             return earlier
-        if state != "reopened" or not _live_entries(conn, copy_id, item_id):
+        if state != "reopened" or not live_entries(conn, copy_id, item_id):
             raise PostingRefused("There's no reopened posting to keep.")
         return _finish(conn, copy_id, item_id, round_no, "posted")
 
@@ -193,7 +193,7 @@ def reverse_and_repost(
         state, earlier = _claim(conn, copy_id, item_id, round_no, "reverse", by)
         if earlier:
             return earlier
-        entries = _live_entries(conn, copy_id, item_id)
+        entries = live_entries(conn, copy_id, item_id)
         if state != "reopened" or not entries:
             raise PostingRefused("There's no reopened posting to reverse.")
         for entry_id in entries:
@@ -228,7 +228,7 @@ def fix_posting(
             raise PostingRefused("The totals tie. Use Disagree on the item's page instead.")
         lock_corrections(conn, copy_id)
         _, round_no = _lock(conn, copy_id, item_id)
-        entries = _live_entries(conn, copy_id, item_id)
+        entries = live_entries(conn, copy_id, item_id)
         if entry_id not in entries:
             raise PostingRefused(f"Entry {entry_id} was already reversed.")
         _claim(conn, copy_id, item_id, round_no, "reverse", by)
@@ -404,7 +404,7 @@ def _post_lines(
         post_credit(conn, copy_id, item_id, round_no, x.invoice_id, trips, reason)
 
 
-def _live_entries(conn: psycopg.Connection, copy_id: int, item_id: int) -> list[int]:
+def live_entries(conn: psycopg.Connection, copy_id: int, item_id: int) -> list[int]:
     """The item's postings that can still be reversed, newest first."""
     rows = conn.execute(
         "SELECT e.id FROM ledger_entries e WHERE e.copy_id = %s AND e.item_id = %s"

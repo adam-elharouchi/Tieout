@@ -4,23 +4,34 @@ from datetime import date, timedelta
 from uuid import uuid4
 
 import psycopg
+from psycopg.conninfo import make_conninfo
 
+from tieout import config
 from tieout.billing import Invoice, InvoiceLine
 from tieout.ledger.posting import post_cash, post_invoice
 
 
-def new_copy(conn: psycopg.Connection, customers: tuple[str, ...] = ("C1", "C2")) -> int:
-    with conn.transaction():
-        row = conn.execute(
+def create_copy(conn: psycopg.Connection) -> int:
+    """Only the owner login can create a copy, so this opens its own connection to the database."""
+    name = conn.info.dbname
+    assert name.endswith("_test")
+    with psycopg.connect(make_conninfo(config.database_url(), dbname=name)) as owner:
+        row = owner.execute(
             "INSERT INTO copies (name) VALUES (%s) RETURNING id", (uuid4().hex,)
         ).fetchone()
-        assert row is not None
-        for c in customers:
-            conn.execute("INSERT INTO customers VALUES (%s, %s, %s, 'North')", (row[0], c, c))
-            conn.execute(
-                "INSERT INTO routes VALUES (%s, %s, %s, 'Mill', 100)", (row[0], f"R-{c}", c)
-            )
+    assert row is not None
     return row[0]
+
+
+def new_copy(conn: psycopg.Connection, customers: tuple[str, ...] = ("C1", "C2")) -> int:
+    copy_id = create_copy(conn)
+    with conn.transaction():
+        for c in customers:
+            conn.execute("INSERT INTO customers VALUES (%s, %s, %s, 'North')", (copy_id, c, c))
+            conn.execute(
+                "INSERT INTO routes VALUES (%s, %s, %s, 'Mill', 100)", (copy_id, f"R-{c}", c)
+            )
+    return copy_id
 
 
 def send_invoice(

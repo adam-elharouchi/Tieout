@@ -1,0 +1,33 @@
+<form method="post" action="{{ url_for('edit', item_id=item.id) }}" id="edit" data-decision data-paid="{{ item.payment[2] }}">
+  <input type="hidden" name="round" value="{{ item.round }}">
+  <p class="suggestion">Type how much of the {{ item.payment[2]|money }} goes on each invoice.{% if item.live %} This replaces the posting above.{% endif %}</p>
+  {% if edit|length > 12 %}
+  <p class="find"><label for="find">Find a customer, school or invoice</label><input type="search" id="find" autocomplete="off"></p>
+  {% endif %}
+  {% if edit %}
+  <div class="lines">
+  {% for x in edit %}
+    <div class="line" data-find="{{ (x.invoice ~ ' ' ~ x.about)|lower }}">
+      <label for="amount-{{ x.invoice }}"><span class="inv">{{ x.invoice }}<small>{{ x.about }}</small></span></label>
+      <input type="text" inputmode="decimal" autocomplete="off" class="num" id="amount-{{ x.invoice }}" name="amount-{{ x.invoice }}" value="{{ x.amount }}" placeholder="0.00">
+      {% if x.trips %}
+      <fieldset class="trips">
+        <legend>Credit these trips? The log says they didn't run.</legend>
+        {% for id, label, cents, ticked in x.trips %}
+        <label><input type="checkbox" name="trip" value="{{ id }}" data-cents="{{ cents }}"{% if ticked %} checked{% endif %}><span>{{ label }}</span><span class="num">{{ cents|money }}</span></label>
+        {% endfor %}
+      </fieldset>
+      {% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  {% else %}
+  <p class="plain">There's no open invoice to apply this to.</p>
+  {% endif %}
+  <p class="sum" aria-live="polite" hidden></p>
+  {% if books.off_by %}<p class="stopped">Nothing can post while the totals are OFF BY {{ books.off_by|money }}. You can still read everything.</p>{% endif %}
+  <div class="actions">
+    {% if edit %}<button class="main" data-key="a"{% if books.off_by or not clerk %} disabled{% endif %}><kbd>A</kbd> Accept these amounts</button>{% endif %}
+    <a class="button" data-key="escape" href="{{ url_for('item', item_id=item.id) }}#decide"><kbd>Esc</kbd> Cancel</a>
+  </div>
+</form>

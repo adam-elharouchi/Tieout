@@ -227,6 +227,7 @@ def test_whole_month_matches_the_answer_key(
     )
     printed = book(app, c, tmp_path, billed)
     assert "MATCH    75 posted by rule 1, 25 in the queue" in printed
+    assert "AI       2 suggested from saved answers, 0 failed the checks, 0 with" in printed
     assert printed.endswith("TIES")
 
     right: dict[str, dict[str, int]] = defaultdict(dict)
@@ -284,7 +285,7 @@ def test_whole_month_matches_the_answer_key(
         review.accept(app, c, item_id, 1, "clerk", s.lines, s.reason, rule)
         assert {x.invoice_id: x.cents for x in s.lines} == right[ref]
         accepted += 1
-    assert accepted == 17  # 25, less 2 AI, 4 with no suggestion and 2 that show both invoices
+    assert accepted == 19  # 25, less 4 with no suggestion and 2 that show both invoices
     assert totals(app, c).off_by == 0
     assert open_balance(app, c, "INV-2610-C01-1") == 160_000  # the golden case
     assert invoice_states(app, c)["INV-2610-C01-1"].missed == ()

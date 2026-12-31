@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block main %}
+<div class="head">
+  <h1>Not found</h1>
+  <p>{{ why }}</p>
+  {% if not bare %}<p><a href="{{ url_for('queue') }}">Back to the queue</a></p>{% endif %}
+</div>
+{% endblock %}

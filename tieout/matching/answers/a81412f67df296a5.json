@@ -1,0 +1,49 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "question": {
+    "payer_name": "Kestrelby Charter Group",
+    "paid_on": "2026-11-13",
+    "amount_cents": 3679250,
+    "note": "For Inkwell, and half of Jackdaw Green",
+    "invoices": [
+      {
+        "invoice_id": "INV-2610-C26-1",
+        "school": "Inkwell",
+        "month": "October 2026",
+        "owes_cents": 2112000
+      },
+      {
+        "invoice_id": "INV-2610-C26-2",
+        "school": "Jackdaw Green",
+        "month": "October 2026",
+        "owes_cents": 3134500
+      },
+      {
+        "invoice_id": "INV-2610-C26-3",
+        "school": "Otter Bank",
+        "month": "October 2026",
+        "owes_cents": 2576500
+      },
+      {
+        "invoice_id": "INV-2610-C26-X",
+        "school": "Jackdaw Green, Otter Bank",
+        "month": "November 2026",
+        "owes_cents": 97000
+      }
+    ]
+  },
+  "answer": {
+    "invoices": [
+      {
+        "invoice_id": "INV-2610-C26-1",
+        "amount_cents": 2112000
+      },
+      {
+        "invoice_id": "INV-2610-C26-2",
+        "amount_cents": 1567250
+      }
+    ],
+    "quote": "For Inkwell, and half of Jackdaw Green",
+    "reason": "The note directs payment in full for the Inkwell invoice 21,120.00 and half of the Jackdaw Green invoice 15,672.50, totaling 36,792.50."
+  }
+}

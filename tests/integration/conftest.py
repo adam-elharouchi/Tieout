@@ -5,13 +5,13 @@ Ledger rows can't be deleted, so tests don't clean up. Each one works in its own
 
 from collections.abc import Iterator
 from dataclasses import dataclass
-from uuid import uuid4
 
 import psycopg
 import pytest
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
+from tests.integration.books import create_copy
 from tieout import config
 from tieout.db.migrate import migrate
 
@@ -43,7 +43,10 @@ def urls() -> Urls:
         app=make_conninfo(config.app_database_url(), dbname=name),
         eval=make_conninfo(config.eval_database_url(), dbname=name),
     )
-    assert migrate(found.owner, found.app, found.eval) == ["0001_schema.sql"]
+    assert migrate(found.owner, found.app, found.eval) == [
+        "0001_schema.sql",
+        "0002_copies_and_opens.sql",
+    ]
     return found
 
 
@@ -72,8 +75,8 @@ def copy(app: psycopg.Connection) -> Copy:
         assert row is not None
         return row[0]
 
+    c = create_copy(app)
     with app.transaction():
-        c = insert("INSERT INTO copies (name) VALUES (%s) RETURNING id", uuid4().hex)
         app.execute("INSERT INTO customers VALUES (%s, 'C1', 'Granite Valley', 'North')", (c,))
         app.execute(
             "INSERT INTO invoices (copy_id, id, customer_id, invoice_date)"

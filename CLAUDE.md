@@ -72,7 +72,7 @@ Adam designs. Claude reviews, then implements.
 | flask | 3.1.3 | Web app, Jinja2 templates |
 | gunicorn | 27.0.1 | Production server |
 | psycopg[binary] | 3.3.11 | Postgres driver. Plain SQL, no ORM |
-| anthropic | 2.25.0 | AI suggestions, with JSON schema output (`output_config.format`) |
+| google-genai | 3.12.0 | AI suggestions, with JSON schema output (`response_format`) |
 | openpyxl | 3.1.5 | Excel export |
 | python-dotenv | 1.2.5 | Local env vars |
 | pytest | 9.2.0 | Tests |
@@ -82,7 +82,7 @@ Adam designs. Claude reviews, then implements.
 | @fontsource/courier-prime, @fontsource/archivo-narrow | 6.0.0 | Self-hosted fonts |
 
 Database: Postgres 17, run locally with `docker compose`. Hosting is decided in DESIGN.md §9.
-Model: `claude-haiku-5-5`, set in config.
+Model: `gemini-3.5-flash-lite`, set in config.
 
 ---
 
@@ -109,12 +109,14 @@ tieout/
 │   ├── matching/              # rules.py (pure), suggest.py (AI), evidence.py
 │   ├── ledger/                # accounts, posting, reversal, invariants
 │   ├── review.py              # approval queue state changes
+│   ├── copies.py              # tester links, Try it copies, the read-only month
 │   ├── reports/               # aging.py, scorecard.py, export.py
 │   ├── eval.py                # compares results with the answer key
-│   ├── db/                    # migrations/, migrate.py
+│   ├── db/                    # migrations/, migrate.py, logins.py
 │   └── web/                   # app.py, templates/, static/tokens.css
 ├── tests/{unit,integration,golden,visual}/
-└── .github/workflows/ci.yml
+├── render.yaml                # the live site
+└── .github/workflows/         # ci.yml, copies.yml (makes copies on the live site)
 ```
 
 ## Commands
@@ -130,6 +132,8 @@ python -m tieout.run --seed 7 --baseline                # same month, both basel
 python -m tieout.ledger check                           # I1, I2, I8; exits non-zero on failure
 python -m tieout.eval --seeds 7,11,23                   # match rate and wrong-match count
 python -m tieout.suggest --seed 7                       # calls the AI once, caches the answers
+python -m tieout.copies make --purpose tester --count 5 # private links (DESIGN.md §9.2)
+python -m tieout.copies times --copy NAME                # time per item (DESIGN.md §9.4)
 flask --app tieout.web.app run --port 5003
 pytest
 ruff check . && ruff format --check .

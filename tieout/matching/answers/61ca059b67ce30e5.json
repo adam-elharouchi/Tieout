@@ -1,0 +1,43 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "question": {
+    "payer_name": "Coppervale Valley Schools",
+    "paid_on": "2026-11-08",
+    "amount_cents": 5352000,
+    "note": "For Elm Court, and half of Mill Pocket",
+    "invoices": [
+      {
+        "invoice_id": "INV-2610-C12-1",
+        "school": "Elm Court",
+        "month": "October 2026",
+        "owes_cents": 2794000
+      },
+      {
+        "invoice_id": "INV-2610-C12-2",
+        "school": "Mill Pocket",
+        "month": "October 2026",
+        "owes_cents": 5116000
+      },
+      {
+        "invoice_id": "INV-2610-C12-X",
+        "school": "Mill Pocket, Paper Mill",
+        "month": "November 2026",
+        "owes_cents": 130500
+      }
+    ]
+  },
+  "answer": {
+    "invoices": [
+      {
+        "invoice_id": "INV-2610-C12-1",
+        "amount_cents": 2794000
+      },
+      {
+        "invoice_id": "INV-2610-C12-2",
+        "amount_cents": 2558000
+      }
+    ],
+    "quote": "For Elm Court, and half of Mill Pocket",
+    "reason": "The payment covers the full Elm Court invoice for 27,940.00 and half of the Mill Pocket invoice for 25,580.00."
+  }
+}

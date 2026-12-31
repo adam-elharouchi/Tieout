@@ -1,0 +1,37 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "question": {
+    "payer_name": "Violetmere Unified District",
+    "paid_on": "2026-11-13",
+    "amount_cents": 1963000,
+    "note": "For Elm Court, and half of Kite Field",
+    "invoices": [
+      {
+        "invoice_id": "INV-2610-C21-1",
+        "school": "Elm Court",
+        "month": "October 2026",
+        "owes_cents": 588000
+      },
+      {
+        "invoice_id": "INV-2610-C21-2",
+        "school": "Kite Field",
+        "month": "October 2026",
+        "owes_cents": 2750000
+      }
+    ]
+  },
+  "answer": {
+    "invoices": [
+      {
+        "invoice_id": "INV-2610-C21-1",
+        "amount_cents": 588000
+      },
+      {
+        "invoice_id": "INV-2610-C21-2",
+        "amount_cents": 1375000
+      }
+    ],
+    "quote": "For Elm Court, and half of Kite Field",
+    "reason": "The note allocates the payment to the full amount for Elm Court of 5,880.00 and half of Kite Field amounting to 1,375.00."
+  }
+}

@@ -8,3 +8,5 @@ node_modules/
 .ruff_cache/
 .hypothesis/
 data/
+shots/
+test-results/

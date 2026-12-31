@@ -1,11 +1,21 @@
 """Read what the matching rules need from the database. Reads only."""
 
 from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date
 
 import psycopg
 
 from tieout.bank import twins
 from tieout.matching.rules import Applied, InvoiceState, MissedTrip, Payment, Suggestion, decide
+
+
+@dataclass(frozen=True)
+class Facts:
+    customer_id: str
+    customer: str
+    sent: date
+    school: str
 
 
 def invoice_states(
@@ -72,6 +82,24 @@ def missed_trips(conn: psycopg.Connection, copy_id: int) -> dict[str, list[Misse
         if invoice_id not in cancelled:
             missed[invoice_id].append(MissedTrip(trip_id, cents))
     return missed
+
+
+def invoice_facts(conn: psycopg.Connection, copy_id: int, numbers: list[str]) -> dict[str, Facts]:
+    """Who each invoice is for. An opening invoice has no trips, so it has no school."""
+    rows = conn.execute(
+        "SELECT i.id, i.customer_id, c.name, i.invoice_date, s.schools FROM invoices i"
+        " JOIN customers c ON c.copy_id = i.copy_id AND c.id = i.customer_id"
+        " LEFT JOIN (SELECT l.invoice_id, array_agg(DISTINCT r.school ORDER BY r.school) AS schools"
+        "   FROM invoice_lines l JOIN routes r ON r.copy_id = l.copy_id AND r.id = l.route_id"
+        "   WHERE l.copy_id = %(c)s AND l.invoice_id = ANY(%(n)s) GROUP BY l.invoice_id) AS s"
+        "   ON s.invoice_id = i.id"
+        " WHERE i.copy_id = %(c)s AND i.id = ANY(%(n)s)",
+        {"c": copy_id, "n": numbers},
+    ).fetchall()
+    return {
+        number: Facts(customer_id, customer, sent, ", ".join(schools or ()))
+        for number, customer_id, customer, sent, schools in rows
+    }
 
 
 def payment(conn: psycopg.Connection, copy_id: int, item_id: int) -> Payment:

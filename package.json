@@ -1,0 +1,13 @@
+{
+  "name": "tieout-visual",
+  "private": true,
+  "description": "Fonts and the screenshot loop only. The app itself is Python.",
+  "scripts": {
+    "shots": "playwright test --config tests/visual/playwright.config.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/archivo-narrow": "6.0.0",
+    "@fontsource/courier-prime": "6.0.0",
+    "@playwright/test": "1.66.1"
+  }
+}

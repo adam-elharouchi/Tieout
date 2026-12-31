@@ -1,0 +1,14 @@
+@font-face { font-family: "Courier Prime"; font-weight: 400; font-display: block; src: url("fonts/courier-prime-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Courier Prime"; font-weight: 700; font-display: block; src: url("fonts/courier-prime-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Archivo Narrow"; font-weight: 400; font-display: block; src: url("fonts/archivo-narrow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Archivo Narrow"; font-weight: 600; font-display: block; src: url("fonts/archivo-narrow-latin-600-normal.woff2") format("woff2"); }
+
+:root {
+  --sheet: #ffffff; --bar: #e3f0e4; --ink: #1b2430; --soft: #55606d;
+  --rule: #b9cdbb; --stamp: #b3261e; --tie: #1f6b3a;
+  --font-figures: "Courier Prime", "Courier New", monospace;
+  --font-labels: "Archivo Narrow", "Arial Narrow", sans-serif;
+  --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.75rem;
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
+  --radius: 0;
+}

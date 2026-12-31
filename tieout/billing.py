@@ -34,20 +34,25 @@ def invoice_id(month: date, customer_id: str, school_no: int) -> str:
     return f"INV-{month:%y%m}-{customer_id}-{school_no}"
 
 
+def invoice_numbers(routes: Iterable[Route], month: date) -> dict[str, str]:
+    """The regular invoice that each route's trips go on."""
+    routes = list(routes)
+    schools: dict[str, set[str]] = defaultdict(set)
+    for r in routes:
+        schools[r.customer_id].add(r.school)
+    return {
+        r.id: invoice_id(month, r.customer_id, sorted(schools[r.customer_id]).index(r.school) + 1)
+        for r in routes
+    }
+
+
 def bill_month(
     checked: Iterable[Checked], routes: Iterable[Route], month: date, sent: date
 ) -> list[Invoice]:
     """One invoice for each customer and school, from the trips that passed."""
     contracts = {r.id: r for r in routes}
-    schools: dict[str, set[str]] = defaultdict(set)
-    for r in contracts.values():
-        schools[r.customer_id].add(r.school)
-    numbers = {
-        (customer, school): invoice_id(month, customer, n)
-        for customer, names in schools.items()
-        for n, school in enumerate(sorted(names), start=1)
-    }
-    return _bill(checked, contracts, sent, lambda r: numbers[r.customer_id, r.school])
+    numbers = invoice_numbers(contracts.values(), month)
+    return _bill(checked, contracts, sent, lambda r: numbers[r.id])
 
 
 def bill_fixed_trips(

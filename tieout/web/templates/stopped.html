@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Not answering{% endblock %}
+{% block main %}
+<div class="head">
+  <h1>The database isn't answering</h1>
+  <p>{% if posting %}We don't know yet whether this posted. Go back and open the item again to check. It can't post twice.{% else %}Try again in a minute. Nothing was changed.{% endif %}</p>
+</div>
+{% endblock %}

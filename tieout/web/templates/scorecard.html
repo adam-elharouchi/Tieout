@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Scorecard, simulated month{% endblock %}
+{% block main %}
+<div class="head">
+  <h1>Scorecard, simulated month</h1>
+  <p>{% if saved %}The same month run three ways. Tieout's exceptions, rework and corrections made are counted live.{% else %}The baselines haven't been measured for this month, so only Tieout's live numbers are here.{% endif %}</p>
+</div>
+<table class="score runs-{{ runs|length }}">
+  <thead>
+    <tr><th scope="col">Simulated month</th>{% for r in runs %}<th scope="col" class="num">{{ r }}</th>{% endfor %}</tr>
+  </thead>
+  <tbody>
+  {% for m in rows %}
+    <tr>
+      <th scope="row">{{ m.name }}<small>{{ m.about }}</small></th>
+      {% for c in m.cells %}<td class="num" data-label="{{ runs[loop.index0] }}">{{ c.figure }}<small>{{ c.of }}</small></td>{% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if saved %}
+<section>
+  <h2>What each skips</h2>
+  <dl class="facts">
+    <div><dt>Nothing</dt><dd>No trip checks and no matching. A person handles every payment.</dd></div>
+    <div><dt>Basic matching</dt><dd>No trip checks. Posts only an exact invoice number with the exact amount.</dd></div>
+    <div><dt>Tieout</dt><dd>Skips nothing. Checks every trip, and sends anything unclear to a person.</dd></div>
+  </dl>
+</section>
+<section>
+  <h2>How it's counted</h2>
+  <div class="notes">
+    <p>Without trip checks, a trip is billed if its route is known and the log says it ran.</p>
+    <p>Customers pay the invoice they were sent, minus any day billed twice.</p>
+    <p>Nobody works through the two baselines, so their rework and corrections made stay at 0.</p>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

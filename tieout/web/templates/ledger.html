@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Ledger{% endblock %}
+{% block main %}
+<div class="head">
+  <h1>Ledger</h1>
+  <p>Nothing here is ever changed. A mistake is fixed with a new entry that reverses it.</p>
+</div>
+{% if not before %}
+<table class="ledger">
+  <colgroup><col><col class="amount"><col class="amount"></colgroup>
+  <thead><tr><th scope="col">Balances</th><th scope="col" class="num">Debit</th><th scope="col" class="num">Credit</th></tr></thead>
+  <tbody>
+  {% for b in balances %}
+    <tr><th scope="row">{{ b.account }}</th><td class="num">{{ b.debit|money if b.debit }}</td><td class="num">{{ b.credit|money if b.credit }}</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr class="total"><th scope="row">Total</th><td class="num">{{ balances|sum("debit")|money }}</td><td class="num">{{ balances|sum("credit")|money }}</td></tr></tfoot>
+</table>
+{% endif %}
+{% for e in entries %}
+<table class="ledger entry{% if e.reverses %} reversal{% endif %}" id="entry-{{ e.id }}">
+  <caption>
+    <strong>{{ e.id }} · {% if e.reverses %}REVERSAL of entry {{ e.reverses }}{% else %}{{ e.kind }}{% endif %}</strong>
+    <span>{{ e.at|day }}{% if e.item_id %} · <a href="{{ url_for('item', item_id=e.item_id) }}">Open the item</a>{% endif %}</span>
+    {% if e.reason != e.kind %}<small>{{ e.reason }}</small>{% endif %}
+  </caption>
+  <colgroup><col><col class="amount"><col class="amount"></colgroup>
+  <thead class="quiet"><tr><th scope="col"><span class="hidden">Account</span></th><th scope="col"><span class="hidden">Debit</span></th><th scope="col"><span class="hidden">Credit</span></th></tr></thead>
+  <tbody>
+  {% for x in e.lines %}
+    <tr><th scope="row">{{ x.account }}{% if x.who %}<small>{{ x.who }}</small>{% endif %}{% if x.invoice %}<small class="whole">{{ x.invoice }}</small>{% endif %}</th><td class="num">{{ x.debit|money if x.debit }}</td><td class="num">{{ x.credit|money if x.credit }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="plain">There are no entries here.</p>
+{% endfor %}
+{% if before or older %}
+<div class="actions">
+  {% if older %}<a class="button" href="{{ url_for('ledger', before=older) }}">Older entries</a>{% endif %}
+  {% if before %}<a class="button" href="{{ url_for('ledger') }}">Newest entries</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

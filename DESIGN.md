@@ -16,7 +16,7 @@
 | Render free web service | Sleeps after 15 minutes idle, takes about 1 minute to wake, and loses local files. No free background workers |
 | Render free Postgres | Expires 30 days after creation |
 | Neon free Postgres | 1 GB per project, 100 compute hours a month, sleeps after 5 minutes idle (checked 2026-12-30) |
-| AI | `claude-haiku-5-5`: $0.10 per million input tokens, $0.50 per million output (prompts up to 100,000 tokens) |
+| AI | `gemini-3.5-flash-lite`: has a free tier, where Google may use what's sent to improve its products. Paid: $0.30 per million input tokens, $2.50 per million output, thinking included (checked 2026-12-30) |
 | Budget | ≤ $5 for the week |
 | Time | About 20 h. Testers Saturday Jan 2; shipped Sunday Jan 3, 2027 |
 
@@ -132,6 +132,7 @@ Decisions are Adam's, made in the review chat and copied in by Claude Code.
   - One set brings the total to the exact payment: show the completed suggestion.
   - Two or more sets do: show each one, with nothing preselected.
   - None does: discard the whole answer. The person sees no suggestion.
+- **A false quote is a failed check.** If the reason quotes words that aren't in the note, discard the whole answer, even when the invoices are real and the amounts add up. The AI can choose partial amounts, so almost any split reaches the total, and the note is the only evidence for the right one.
 - The AI never works out credits. A fixed rule does that from the trip log.
 
 ## §5 Ledger · Status: APPROVED (2026-12-29)
@@ -551,6 +552,65 @@ GRANT SELECT ON ALL TABLES IN SCHEMA answer_key TO tieout_eval;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO tieout_eval;
 ```
 
+The second migration (§9.6, approved 2026-12-30). To switch a link off, the owner login clears its `link_code`. A copy with no purpose was made on Adam's Mac. The site shows one only when its database is on the same computer, so the live site never does.
+
+```sql
+-- 1. Copies: a link code, a purpose, and when the copy was handed out (§9.2, §9.6).
+ALTER TABLE copies
+  ADD COLUMN link_code      text UNIQUE CHECK (link_code ~ '^[A-Za-z0-9_-]{43}$'),  -- 256 random bits
+  ADD COLUMN purpose        text CHECK (purpose IN ('tester', 'visitor', 'read_only')),
+  ADD COLUMN handed_out_at  timestamptz,
+  ADD CHECK ((link_code IS NULL AND handed_out_at IS NULL)
+             OR COALESCE(purpose IN ('tester', 'visitor'), false));
+
+-- A copy is handed out once, so two visitors never get the same one.
+CREATE FUNCTION refuse_second_handout() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.handed_out_at IS NOT NULL AND NEW.handed_out_at IS DISTINCT FROM OLD.handed_out_at THEN
+    RAISE EXCEPTION 'copy % was already handed out', OLD.id;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER handed_out_once BEFORE UPDATE ON copies
+  FOR EACH ROW EXECUTE FUNCTION refuse_second_handout();
+
+-- The app can hand out a copy. It can't create one or change anything else on it.
+REVOKE INSERT ON copies FROM tieout_app;
+GRANT UPDATE (handed_out_at) ON copies TO tieout_app;
+
+-- 2. When each item was first opened, for time per item (§9.4).
+CREATE TABLE item_opens (
+  copy_id          bigint NOT NULL,
+  item_id          bigint NOT NULL,
+  first_opened_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (copy_id, item_id),           -- only the first open counts
+  FOREIGN KEY (copy_id, item_id) REFERENCES items
+);
+GRANT SELECT, INSERT (copy_id, item_id) ON item_opens TO tieout_app;  -- the database sets the time
+
+-- 3. A payment has one live cash entry. Once that's reversed, a new one can be posted.
+DROP INDEX one_cash_entry_per_payment;
+CREATE INDEX cash_entries ON ledger_entries (copy_id, item_id) WHERE kind = 'cash';
+
+CREATE FUNCTION check_one_live_cash_entry() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  -- Lock the payment, so two cash entries at the same moment can't both pass.
+  PERFORM 1 FROM items WHERE copy_id = NEW.copy_id AND id = NEW.item_id FOR UPDATE;
+  IF EXISTS (
+    SELECT 1 FROM ledger_entries e
+    WHERE e.copy_id = NEW.copy_id AND e.item_id = NEW.item_id AND e.kind = 'cash'
+      AND NOT EXISTS (SELECT 1 FROM ledger_entries r
+                      WHERE r.copy_id = e.copy_id AND r.reverses_entry_id = e.id)
+  ) THEN
+    RAISE EXCEPTION 'payment % already has a cash entry', NEW.item_id
+      USING ERRCODE = 'unique_violation';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER one_live_cash_entry BEFORE INSERT ON ledger_entries
+  FOR EACH ROW WHEN (NEW.kind = 'cash') EXECUTE FUNCTION check_one_live_cash_entry();
+```
+
 **2. What enforces each rule**
 
 | Rule | Enforced by |
@@ -561,6 +621,9 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO tieout_eval;
 | No trip credited twice | A unique index on credited trips. Reversing the credit releases the trip |
 | I6 | Triggers refuse update, delete and truncate, and the app's database user isn't allowed to do any of them |
 | A posted entry gains no lines | A trigger accepts lines only in the transaction that creates the entry |
+| One live cash entry per payment | A trigger locks the payment and refuses a second one until the first is reversed |
+| No copy handed out twice (§9.2) | A trigger refuses to change `handed_out_at` once it's set, and it's the only column of `copies` the app can change |
+| Time per item starts at the first open (§9.4) | The primary key on `item_opens`. The database sets the time |
 | A sent invoice never changes (§3.2) | Triggers refuse every edit, and accept lines only in the transaction that creates the invoice |
 
 A constraint can't enforce these, so they need code and tests:
@@ -635,7 +698,9 @@ Decisions are Adam's, made in the review chat and copied in by Claude Code.
 |---|---|
 | Exceptions | Payments that need a person ÷ all payments. Held trips aren't counted |
 | Rework | Postings reversed ÷ all postings |
-| Billing corrections | Invoices credited or reissued ÷ all invoices sent |
+| Wrong automatic postings | Count of automatic postings that don't match the answer key (added 2026-12-30) |
+| Invoices that need a correction | Invoices that billed a trip the log now says didn't run or was a copy ÷ all invoices sent. Counted the same way in every run, whether or not anyone has acted (added 2026-12-30) |
+| Billing corrections made | Invoices credited or reissued so far ÷ all invoices sent |
 | Data completeness | Trips that arrived with no problem ÷ all trips, before any fixes: 8,824 ÷ 8,912 = 99.0% for seed 7. The same in every run |
 | Bad trips billed | Count of trips that arrived with a problem and still went onto a regular invoice unfixed |
 | Cycle time | Days from invoice date to payment date. The same in every run, because the customer decides when to pay |
@@ -651,7 +716,19 @@ Decisions are Adam's, made in the review chat and copied in by Claude Code.
 | Basic matching | None | Only an exact invoice number with the exact amount |
 | Tieout | All of §3 | All of §4 |
 
+**What the baselines assume** (added 2026-12-30)
+- **Bad trips:** with no trip checks, a trip is billed when its route is known and the log says it ran. Trips with a blank status aren't billed.
+- **What customers pay:** the invoice they were sent, minus any duplicate day. So a duplicate breaks the exact match, but a trip with a missing bus number doesn't.
+- **Wrong postings:** basic matching's wrong postings get their own row. They aren't rework, because nobody reversed them.
+- **Nobody works through a baseline,** so its rework and corrections made stay at 0.
+
 A finance director would say nobody works with no matching at all. The second baseline answers that. The README's first line gives both results, and the scorecard states what each baseline skips.
+
+**6. Edit, and who decided** (added 2026-12-30)
+- **Edit opens on the item page,** under the evidence, so nobody changes an amount without seeing it.
+- **Which invoices:** the payer's own open invoices, plus any open invoice the note names, marked with its customer's name. If the payer is unknown, every customer's. Dunmerrow's $6,270 payment names another customer's invoice, and that one can be chosen, but nobody else's.
+- **Credits:** the person ticks each missed trip to credit, and can only tick trips the log says didn't run. Trips left out go back in the queue as a correction.
+- **Names:** before a first decision, the person picks clerk-1 to clerk-5 from a list, and the browser remembers it. Nobody types a name, so no real name is saved. Two people can pick the same one.
 
 ## §9 Hosting and testers · Status: APPROVED (2026-12-30)
 Decisions are Adam's, made in the review chat and copied in by Claude Code.
@@ -675,6 +752,18 @@ Decisions are Adam's, made in the review chat and copied in by Claude Code.
 **6. Details**
 - The 20 exceptions are the first 20 in the queue. Every copy uses seed 7, so they're the same for everyone.
 - §6 needs a second migration. `copies` gets a link code, a purpose (tester, visitor or read-only) and the time it was handed out. A new table records when each item was first opened.
+
+**7. Links, the finished month and times** (added 2026-12-30)
+- **"Try it" pressed again:** the browser remembers its copy and goes back to it. So one visitor can't use up all 20 by pressing again. A private window still gets a new copy.
+- **The finished month:** a script accepts every item with exactly one suggestion: 19 payments and the 3 late corrections in seed 7. The other 6 payments stay in the queue. The page says a script accepted them, and the log names `script`, not a clerk.
+- **Read-only** is enforced twice: the site refuses every decision, and the database connection for that month can't write.
+- **An item decided more than once:** both times are reported. T5 opens at 10:00, accepts wrongly at 10:05 and corrects it at 10:12: 5 minutes to the first decision, 12 to the last. Each gets its own median.
+
+**8. The deploy** (added 2026-12-30)
+- **The live site follows `main`.** Session 3 is merged first, then Session 4. Only merged work that passed CI goes live.
+- **The job prints the tester links.** The repo is public, so anyone reading the job's output can open them. Adam chose this knowing it. A spoiled run follows item 5.
+- **Measured size:** 3.5 MB a copy on average, against the 3 MB estimate (11 copies on a local Postgres 17). Neon's 1 GB holds about 280.
+- **Time to make copies:** each one makes about 6,400 small database calls. The job makes 8 at a time.
 
 ## §10 Failure modes · Status: APPROVED (2026-12-30)
 Decisions are Adam's, made in the review chat and copied in by Claude Code.

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Aging{% endblock %}
+{% block main %}
+<div class="head">
+  <h1>Aging</h1>
+  <p>What each customer owes on {{ today|day }}, by days since the invoice date.</p>
+  <div class="actions"><a class="button" href="{{ url_for('aging_file') }}">Download for Excel</a></div>
+</div>
+{% if accounts %}
+<table class="aging">
+  <thead>
+    <tr><th scope="col">Customer</th>{% for b in buckets %}<th scope="col" class="num">{{ b }}</th>{% endfor %}<th scope="col" class="num">Total</th></tr>
+  </thead>
+  <tbody>
+  {% for a in accounts %}
+    <tr>
+      <th scope="row">{{ a.customer }}<small>Oldest {{ a.oldest }} {{ "day" if a.oldest == 1 else "days" }}{% if a.flag %} · <strong>{{ a.flag }}</strong>{% endif %}</small></th>
+      {% for cents in a.buckets %}<td class="num{% if cents < 0 %} neg{% endif %}{% if not cents %} none{% endif %}" data-label="{{ buckets[loop.index0] }} days">{{ cents|money if cents }}</td>{% endfor %}
+      <td class="num sum-of{% if a.total < 0 %} neg{% endif %}">{{ a.total|money }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr class="total">
+      <th scope="row">Total</th>
+      {% for cents in sums %}<td class="num{% if cents < 0 %} neg{% endif %}{% if not cents %} none{% endif %}" data-label="{{ buckets[loop.index0] }} days">{{ cents|money }}</td>{% endfor %}
+      <td class="num sum-of">{{ sums|sum|money }}</td>
+    </tr>
+  </tfoot>
+</table>
+{% else %}
+<p class="plain">Nobody owes anything.</p>
+{% endif %}
+<p class="check">
+  <span>AGING {{ sums|sum|money }}</span>
+  <span>= ACCOUNTS RECEIVABLE {{ books.receivable|money }}</span>
+  {% if sums|sum != books.receivable %}<strong class="off">· OFF BY {{ (sums|sum - books.receivable)|money }}</strong>
+  {% else %}<strong class="ties">· TIES</strong>{% endif %}
+</p>
+{% endblock %}

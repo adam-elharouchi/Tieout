@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Queue{% endblock %}
+{% block main %}
+<div class="head">
+  <h1>Queue</h1>
+  <p>{% if left and read_only %}{{ left }} {{ "item is" if left == 1 else "items are" }} still waiting for a person.{% elif left %}{{ left }} {{ "item needs" if left == 1 else "items need" }} a decision by 5 p.m.{% elif rows %}Every item has a decision from today.{% else %}Nothing is waiting.{% endif %}</p>
+</div>
+{% if rows %}
+<table class="queue">
+  <thead>
+    <tr><th scope="col">From</th><th scope="col">Why it's here</th><th scope="col">Date</th><th scope="col" class="num">Amount</th></tr>
+  </thead>
+  <tbody>
+  {% for row in rows %}
+    <tr{% if loop.first %} class="current" aria-current="true"{% endif %}>
+      <td class="who"><a href="{{ url_for('item', item_id=row.id) }}">{{ row.who }}</a></td>
+      <td class="why">{{ row.why }}{% if row.seen %}<small>{{ row.seen }}</small>{% endif %}</td>
+      <td class="on">{{ row.on|day }}</td>
+      <td class="num{% if row.cents < 0 %} neg{% endif %}">{{ row.cents|money }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<div class="actions pinned">
+  <button type="button" data-key="j"><kbd>J</kbd> Next</button>
+  <button type="button" data-key="k"><kbd>K</kbd> Previous</button>
+  <button type="button" data-key="enter"><kbd>Enter</kbd> Open</button>
+</div>
+{% endif %}
+{% endblock %}

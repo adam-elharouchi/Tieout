@@ -103,7 +103,7 @@ def decide(payment: Payment, invoices: Mapping[str, InvoiceState]) -> Decision:
         reason = f"{same_amount[0]} is the only open invoice for exactly this amount."
         return Decision(3, (Suggestion((Applied(same_amount[0], amount),), reason),), named)
 
-    if sets := _sets_that_fit(amount, mine):
+    if sets := sets_that_fit(amount, mine, at_least=2):
         found = tuple(
             Suggestion(
                 tuple(Applied(i, mine[i]) for i in fit),
@@ -175,8 +175,8 @@ def _replacement(number: str, invoices: Mapping[str, InvoiceState]) -> str | Non
     return current
 
 
-def _sets_that_fit(amount: int, mine: Mapping[str, int]) -> list[tuple[str, ...]]:
-    """Every set of two or more open invoices that adds up to exactly the amount."""
+def sets_that_fit(amount: int, mine: Mapping[str, int], at_least: int) -> list[tuple[str, ...]]:
+    """Every set of at least that many open invoices that adds up to exactly the amount."""
     open_ = list(mine.items())
     left = [0] * (len(open_) + 1)  # what the invoices from each position on add up to
     for n in range(len(open_) - 1, -1, -1):
@@ -185,7 +185,7 @@ def _sets_that_fit(amount: int, mine: Mapping[str, int]) -> list[tuple[str, ...]
 
     def search(start: int, needed: int, chosen: tuple[str, ...]) -> None:
         if needed == 0:
-            if len(chosen) > 1:
+            if len(chosen) >= at_least:
                 found.append(chosen)
             return
         for n in range(start, len(open_)):
