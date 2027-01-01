@@ -765,6 +765,13 @@ Decisions are Adam's, made in the review chat and copied in by Claude Code.
 - **Measured size:** 3.5 MB a copy on average, against the 3 MB estimate (11 copies on a local Postgres 17). Neon's 1 GB holds about 280.
 - **Time to make copies:** each one makes about 6,400 small database calls. The job makes 8 at a time.
 
+**9. The testers' results** (added 2026-12-31)
+- **Two error rates:** wrong at first, and still wrong at the end, like the two times in item 7. An item counts as wrong at first even if it's fixed later. T2 accepts a wrong suggestion and never notices; T5 rejects a good match, then fixes it. Both are wrong at first, but only T2's books end up wrong.
+- **What counts as right:** the same invoices and cash amounts as the answer key. Credits aren't scored. Items nobody decided are listed, not counted.
+- **T1 takes its answers from the answer key,** so it tests that the normal path works. Its 0 errors are true by design, and the report says so. The scripts live in `tests/`, the only place besides `eval` and the scorecard that may read the key.
+- **T2 gets one wrong AI suggestion,** planted in T2's copy before anyone opens it. It pays the wrong invoice in full, and still adds up. The report names it.
+- **T2 leaves the 4 items with no suggestion,** because there's nothing to accept.
+
 ## §10 Failure modes · Status: APPROVED (2026-12-30)
 Decisions are Adam's, made in the review chat and copied in by Claude Code.
 

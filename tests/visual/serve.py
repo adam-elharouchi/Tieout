@@ -25,13 +25,13 @@ OCTOBER = (2026, 10)
 Conn = psycopg.Connection
 
 
-def fresh_database() -> None:
+def fresh_database(name: str = DATABASE) -> None:
     owner = config.database_url()
     with psycopg.connect(owner, autocommit=True, connect_timeout=5) as conn:
-        conn.execute(f"DROP DATABASE IF EXISTS {DATABASE} (FORCE)")
-        conn.execute(f"CREATE DATABASE {DATABASE}")
-    for name in ("DATABASE_URL", "APP_DATABASE_URL", "EVAL_DATABASE_URL"):
-        os.environ[name] = make_conninfo(os.environ[name], dbname=DATABASE)
+        conn.execute(f"DROP DATABASE IF EXISTS {name} (FORCE)")
+        conn.execute(f"CREATE DATABASE {name}")
+    for login in ("DATABASE_URL", "APP_DATABASE_URL", "EVAL_DATABASE_URL"):
+        os.environ[login] = make_conninfo(os.environ[login], dbname=name)
     migrate(config.database_url(), config.app_database_url(), config.eval_database_url())
 
 

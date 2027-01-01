@@ -114,7 +114,7 @@ tieout/
 │   ├── eval.py                # compares results with the answer key
 │   ├── db/                    # migrations/, migrate.py, logins.py
 │   └── web/                   # app.py, templates/, static/tokens.css
-├── tests/{unit,integration,golden,visual}/
+├── tests/{unit,integration,golden,visual,testers}/  # testers: T1 to T5
 ├── render.yaml                # the live site
 └── .github/workflows/         # ci.yml, copies.yml (makes copies on the live site)
 ```
@@ -134,6 +134,7 @@ python -m tieout.eval --seeds 7,11,23                   # match rate and wrong-m
 python -m tieout.suggest --seed 7                       # calls the AI once, caches the answers
 python -m tieout.copies make --purpose tester --count 5 # private links (DESIGN.md §9.2)
 python -m tieout.copies times --copy NAME                # time per item (DESIGN.md §9.4)
+python -m tests.testers.run --practice                  # T1 to T5 on a throwaway database
 flask --app tieout.web.app run --port 5003
 pytest
 ruff check . && ruff format --check .
